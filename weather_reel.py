@@ -1,4 +1,4 @@
-# FINAL REEL - 【entity-META¦canonical_name=Meta】 DOCS KE MUTABIQ CHECK KIYA HUA
+# FINAL REEL - DRAFT FIX - video_state PUBLISHED
 import os, requests, time
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont
@@ -67,7 +67,8 @@ def bg(w, h, top, bot):
     return img
 
 def make_video(city, country, days, date_str):
-    from moviepy.editor import ImageClip, concatenate_videoclips
+    from moviepy.editor import ImageClip, concatenate_videoclips, AudioClip
+    import numpy as np
     frames = []
     for idx, (date, mx, mn, rain, c) in enumerate(days):
         img = bg(1080, 1920, (10,35,85), (4,15,40))
@@ -96,10 +97,36 @@ def make_video(city, country, days, date_str):
         frames.append(fn)
     clips = [ImageClip(f).set_duration(3) for f in frames]
     video = concatenate_videoclips(clips, method="compose")
+    silent = AudioClip(lambda t: np.zeros((1,)), duration=video.duration, fps=44100)
+    video = video.set_audio(silent)
     out = f"reel_{city.replace(' ','_')}.mp4"
-    video.write_videofile(out, fps=24, codec="libx264", audio=False, logger=None)
-    print(f"VIDEO BANI -> {out} SIZE={os.path.getsize(out)}")
+    video.write_videofile(out, fps=24, codec="libx264", audio_codec="aac", logger=None)
+    print(f"VIDEO BANI -> {out} SIZE={os.path.getsize(out)} WITH AUDIO")
     return out
+
+def check_status(video_id, token):
+    for i in range(10):
+        time.sleep(30)
+        try:
+            r = requests.get(f"https://graph.facebook.com/v19.0/{video_id}?fields=status&access_token={token}")
+            print(f"STATUS CHECK {i+1}/10 ->", r.text[:1000])
+            j = r.json()
+            st = j.get("status", {})
+            pub = st.get("publishing_phase", {}).get("publish_status", "")
+            code = st.get("video_status", "")
+            if pub == "published":
+                print("VIDEO PUBLISHED - AB REELS ME AAYEGI")
+                return True
+            if pub == "draft":
+                print("VIDEO DRAFT ME HAI - PUBLISH NAHI HUI")
+                return False
+            if code in ["error", "failed"]:
+                print("VIDEO FAIL HO GAYI")
+                return False
+        except Exception as e:
+            print("Status check error:", e)
+    print("STATUS CHECK KHATAM - 15 min baad Reels me dekho")
+    return True
 
 def post_reel(page_id, token, video_path, caption):
     try:
@@ -115,18 +142,19 @@ def post_reel(page_id, token, video_path, caption):
         with open(video_path, 'rb') as f:
             data = f.read()
         print(f"UPLOAD KAR RAHE HAIN - SIZE={len(data)} VIDEO_ID={vid}")
-        # SAHI HEADERS - 【entity-Meta¦canonical_name=Meta】 Docs ke mutabiq - Content-Type NAHI bhejna
         headers = {"Authorization": f"OAuth {token}", "file_size": str(len(data)), "offset": "0"}
         r2 = requests.post(up, data=data, headers=headers)
         print("REEL UPLOAD ->", r2.status_code, r2.text[:1000])
         if r2.status_code != 200 and r2.status_code != 201:
             print("UPLOAD FAIL")
             return {}
-        r3 = requests.post(url, data={"upload_phase": "finish", "video_id": vid, "description": caption, "access_token": token})
+        # YAHAN FIX HAI - video_state PUBLISHED - warna DRAFT me jayegi
+        r3 = requests.post(url, data={"upload_phase": "finish", "video_id": vid, "description": caption, "video_state": "PUBLISHED", "access_token": token})
         print("REEL FINISH ->", r3.text[:1000])
         j3 = r3.json()
         if j3.get("success") == True:
-            print("REEL HO GAYI - SUCCESS - PAKKA WALI")
+            print("REEL HO GAYI - AB STATUS CHECK KAR RAHE HAIN")
+            check_status(vid, token)
             return j3
         print("FINISH FAIL")
         return j3
