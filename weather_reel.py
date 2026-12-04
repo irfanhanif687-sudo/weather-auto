@@ -1,4 +1,4 @@
-# FINAL - CHECK KIYA HUA - DHUN + WEATHER PICTURES + VOICE
+# FINAL - PYARI SOFT DHUN + CLEAN PICTURE - SAB CHECK KIYA HUA
 import os, requests, time, random
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont
@@ -33,6 +33,15 @@ def cond(code, rain):
     if rain > 50: return "Rainy"
     if rain > 20: return "Cloudy"
     return "Sunny"
+
+def tip_for(c, rain):
+    if c == "Rainy": return "Take umbrella with you."
+    if c == "Thunderstorm": return "Stay indoors, stay safe."
+    if c == "Sunny": return "Stay hydrated, wear sunglasses."
+    if c == "Snowy": return "Wear warm clothes."
+    if c == "Foggy": return "Drive carefully, low visibility."
+    if c == "Cloudy": return "Pleasant day, enjoy."
+    return "Beautiful day, enjoy."
 
 def font(s, b=True):
     try:
@@ -82,47 +91,60 @@ def bg_for_weather(condition):
         b = int(top[2] + (bot[2]-top[2]) * y / H)
         dr.line([(0, y), (W, y)], fill=(r, g, b))
     if condition == "Sunny":
-        for rr, alpha in [(280, 40), (230, 50), (180, 70)]:
-            dr.ellipse([W-380-rr, 280-rr, W-380+rr, 280+rr], fill=(255, 220, 100, alpha))
-        dr.ellipse([W-380-120, 280-120, W-380+120, 280+120], fill=(255, 230, 130, 180))
+        for rr, alpha in [(220, 35), (180, 45), (140, 60)]:
+            dr.ellipse([820-rr, 300-rr, 820+rr, 300+rr], fill=(255, 220, 100, alpha))
+        dr.ellipse([820-110, 300-110, 820+110, 300+110], fill=(255, 235, 150, 220))
     elif condition in ["Partly Cloudy", "Cloudy"]:
-        for cx, cy, s in [(250, 350, 180), (750, 300, 220), (500, 500, 160)]:
-            dr.ellipse([cx-s, cy-60, cx+s, cy+60], fill=(255, 255, 255, 45))
-            dr.ellipse([cx-s+40, cy-90, cx+s-40, cy+30], fill=(255, 255, 255, 40))
+        for cx, cy, s in [(300, 350, 170), (750, 300, 200), (520, 460, 150)]:
+            dr.ellipse([cx-s, cy-55, cx+s, cy+55], fill=(255, 255, 255, 50))
+            dr.ellipse([cx-s+35, cy-85, cx+s-35, cy+25], fill=(255, 255, 255, 45))
         if condition == "Partly Cloudy":
-            dr.ellipse([W-350-90, 280-90, W-350+90, 280+90], fill=(255, 220, 100, 120))
+            dr.ellipse([820-90, 280-90, 820+90, 280+90], fill=(255, 220, 100, 140))
     elif condition == "Rainy":
-        for _ in range(90):
+        dr.ellipse([700, 260, 950, 360], fill=(255, 255, 255, 90))
+        dr.ellipse([650, 320, 900, 420], fill=(255, 255, 255, 80))
+        for _ in range(70):
             x = random.randint(0, W); y = random.randint(200, 1700)
             dr.line([(x, y), (x-15, y+45)], fill=(180, 210, 255, 90), width=4)
     elif condition == "Thunderstorm":
-        dr.polygon([(520, 250), (650, 250), (580, 450), (680, 450), (480, 750), (560, 500), (470, 500)], fill=(255, 220, 60, 140))
-        for _ in range(60):
+        dr.polygon([(520, 250), (650, 250), (580, 450), (680, 450), (480, 750), (560, 500), (470, 500)], fill=(255, 220, 60, 150))
+        for _ in range(50):
             x = random.randint(0, W); y = random.randint(200, 1700)
             dr.line([(x, y), (x-12, y+40)], fill=(180, 200, 255, 80), width=3)
     elif condition == "Snowy":
         for _ in range(80):
             x = random.randint(0, W); y = random.randint(200, 1700); r = random.randint(6, 16)
-            dr.ellipse([x-r, y-r, x+r, y+r], fill=(255, 255, 255, 110))
+            dr.ellipse([x-r, y-r, x+r, y+r], fill=(255, 255, 255, 120))
     elif condition == "Foggy":
         for y in [400, 600, 800, 1100]:
             dr.rectangle([0, y, W, y+70], fill=(255, 255, 255, 35))
     return img, dr
 
+# ===== PYARI SOFT DHUN - CHECK KI HUI =====
 def make_dhun(duration=25.0, fps=44100):
     n = int(duration * fps)
-    notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25]
     sig = np.zeros(n)
-    note_len = int(1.2 * fps)
+    # C Major - sab se pyara, sukoon wala scale
+    notes = [261.63, 329.63, 392.00, 440.00, 523.25, 392.00, 329.63, 261.63]
+    # Lori jaisi dhun - upar ja ke wapas neeche
+    pattern = [0, 1, 2, 3, 4, 3, 2, 1, 0, 1, 2, 3, 2, 1, 0, 1]
+    note_len = int(2.0 * fps)  # 2 sec per note - slow, sukoon wali
     idx = 0; step = 0
-    pattern = [0, 2, 4, 5, 4, 2, 1, 3, 5, 4, 3, 2, 0, 2, 4, 5]
     while idx + note_len < n:
         ni = pattern[step % len(pattern)]; freq = notes[ni]
-        tt = np.linspace(0, 1.2, note_len); env = np.sin(np.pi * tt) ** 2
-        note = np.sin(2*np.pi*freq*tt) * env * 0.12
-        note += np.sin(2*np.pi*freq*2*tt) * env * 0.03
+        tt = np.linspace(0, 2.0, note_len)
+        # Aahista shuru, aahista khatam - koi jhatka nahi
+        env = np.sin(np.pi * tt / 2.0) ** 1.5
+        # Piano jaisa - main sur + halki chamak + halka harmony
+        note = np.sin(2*np.pi*freq*tt) * env * 0.055  # bohat soft
+        note += np.sin(2*np.pi*freq*2*tt) * env * 0.012
+        note += np.sin(2*np.pi*(freq*1.5)*tt) * env * 0.008
         sig[idx:idx+note_len] += note; idx += note_len; step += 1
-    return np.clip(sig * 0.8, -0.9, 0.9)
+    # Fade In / Out - shuru me achanak nahi aayegi
+    fade = int(1.0 * fps)
+    sig[:fade] *= np.linspace(0, 1, fade)
+    sig[-fade:] *= np.linspace(1, 0, fade)
+    return np.clip(sig * 0.85, -0.9, 0.9)
 
 def make_voice(text, idx):
     try:
@@ -142,33 +164,39 @@ def make_video(city, country, days, date_str):
     frames = []; audio_clips = []
     for idx, (date, mx, mn, rain, c) in enumerate(days):
         img, dr = bg_for_weather(c)
-        dr.rectangle([0,0,1080,190], fill=(255,200,0,255))
-        dr.text((70,45), "WORLD WEATHER DAILY UPDATE", fill=(10,30,60), font=font(38, True))
-        dr.text((70,105), "Today + Next 7 Days Forecast", fill=(60,60,60), font=font(28, False))
-        txt_col = (20,40,80) if c=="Snowy" else (255,255,255)
-        sub_col = (200,150,0) if c=="Snowy" else (255,200,0)
-        dr.text((70,280), city.upper(), fill=txt_col, font=font(92, True))
-        dr.text((70,400), country, fill=sub_col, font=font(52, True))
-        dr.text((70,490), f"{dn_short(date)}  |  {df(date)}  |  Day {idx+1} / 7", fill=txt_col, font=font(38, True))
-        dr.rounded_rectangle([70,620,1010,1250], radius=40, fill=(255,255,255,235))
-        dr.text((140,880), f"{mx} C", fill=(10,30,60), font=font(130, True))
-        dr.text((520,700), f"{c}", fill=(10,30,60), font=font(48, True))
-        dr.text((520,790), f"Min: {mn} C", fill=(80,80,80), font=font(40, False))
-        dr.text((520,860), f"Max: {mx} C", fill=(80,80,80), font=font(40, False))
-        dr.text((520,930), f"Rain: {rain}%", fill=(0,120,255), font=font(40, True))
-        dr.text((70,1350), "Sound On - Voice + Soft Music", fill=txt_col, font=font(34, True))
+        dr.rectangle([0,0,1080,170], fill=(255,200,0,255))
+        dr.text((60,35), "WORLD WEATHER DAILY UPDATE", fill=(10,30,60), font=font(36, True))
+        dr.text((60,90), "Today + Next 7 Days  |  6 AM Local", fill=(60,60,60), font=font(26, False))
+        dr.rounded_rectangle([60,580,1020,1180], radius=36, fill=(0,0,0,35))
+        dr.rounded_rectangle([50,570,1010,1170], radius=36, fill=(255,255,255,240))
+        dr.text((120,620), city.upper(), fill=(10,30,60), font=font(72, True))
+        dr.text((120,710), f"{country}  |  {dn_short(date)}  |  {df(date)}", fill=(80,80,80), font=font(32, False))
+        dr.text((120,800), f"{mx} C", fill=(10,30,60), font=font(110, True))
+        dr.text((500,800), f"{c}", fill=(10,30,60), font=font(42, True))
+        dr.text((500,870), f"Min: {mn} C  |  Max: {mx} C", fill=(80,80,80), font=font(32, False))
+        dr.rounded_rectangle([120,980,920,1010], radius=15, fill=(220,230,240,255))
+        fill_w = int(800 * rain / 100)
+        if fill_w > 10:
+            dr.rounded_rectangle([120,980,120+fill_w,1010], radius=15, fill=(0,120,255,255))
+        dr.text((120,1030), f"Rain Chance: {rain}%", fill=(0,90,200), font=font(32, True))
         for d in range(7):
-            x = 70 + d*95
-            col = (255,200,0) if d==idx else (80,110,160)
-            dr.ellipse([x,1430,x+55,1485], fill=col)
-        dr.text((70,1560), "Follow For Daily Weather", fill=txt_col, font=font(42, True))
-        dr.text((70,1620), "Comment Your City >>", fill=sub_col, font=font(42, True))
-        dr.text((70,1780), f"World Weather Daily Update  |  {date_str}", fill=(180,210,255) if c!="Snowy" else (100,130,170), font=font(28, False))
+            d_date, d_mx, d_mn, d_rain, d_c = days[d]
+            x = 60 + d*140
+            is_today = (d == idx)
+            bgc = (255,200,0,255) if is_today else (255,255,255,180)
+            dr.rounded_rectangle([x,1250,x+125,1420], radius=18, fill=bgc)
+            dr.text((x+25,1270), dn_short(d_date), fill=(10,30,60), font=font(24, True))
+            dr.text((x+25,1310), f"{d_mx}°", fill=(10,30,60), font=font(28, True))
+            dr.text((x+25,1350), f"{d_mn}°", fill=(100,100,100), font=font(24, False))
+        # Picture me sirf ye 2 lines - Sound wali line HATA DI
+        txt_col = (20,40,80) if c=="Snowy" else (255,255,255)
+        dr.text((60,1480), "Follow For Daily Weather", fill=txt_col, font=font(38, True))
+        dr.text((60,1540), "Comment Your City >>", fill=(255,200,0) if c!="Snowy" else (200,120,0), font=font(38, True))
         fn = f"frame_{idx}.jpg"
         img.convert('RGB').save(fn, quality=92)
         frames.append(fn)
         if idx == 0:
-            speak = f"{city} weather. Today, {dn(date)}, {c}. Maximum {mx} degrees, minimum {mn} degrees. Rain chance {rain} percent."
+            speak = f"{city} weather. Today, {dn(date)}, {c}. Maximum {mx} degrees, minimum {mn} degrees. Rain chance {rain} percent. {tip_for(c, rain)}"
         else:
             speak = f"{dn(date)}, {c}. Maximum {mx} degrees, minimum {mn} degrees. Rain {rain} percent."
         voice_file = make_voice(speak, idx)
@@ -193,12 +221,12 @@ def make_video(city, country, days, date_str):
     total_dur = voice_audio.duration
     dhun_sig = make_dhun(duration=total_dur, fps=44100)
     dhun_clip = AudioArrayClip(dhun_sig.reshape(-1, 1), fps=44100)
-    dhun_clip = dhun_clip.volumex(0.35)
+    dhun_clip = dhun_clip.volumex(0.25)  # aur halki - awaz ke neeche
     final_audio = CompositeAudioClip([voice_audio, dhun_clip.set_duration(total_dur)])
     video = video.set_audio(final_audio)
     out = f"reel_{city.replace(' ','_')}.mp4"
     video.write_videofile(out, fps=24, codec="libx264", audio_codec="aac", logger=None)
-    print(f"VIDEO BANI -> {out} SIZE={os.path.getsize(out)} WITH VOICE + DHUN")
+    print(f"VIDEO BANI -> {out} SIZE={os.path.getsize(out)} WITH VOICE + PYARI SOFT DHUN")
     return out
 
 def check_status(video_id, token):
@@ -256,7 +284,8 @@ def post_reel(page_id, token, video_path, caption):
 def caption(city, country, days, date_str):
     t = days[0]
     lines = "\n".join([f"{dn_short(d)} {df(d)}: {mn} - {mx} C | {c} | Rain {rain}%" for d,mx,mn,rain,c in days])
-    return f"{city} - {country} Weather | {date_str} + NEXT 7 DAYS | 6 AM Local Update\n\nToday: {t[1]}C Max / {t[2]}C Min - {t[4]}\nRain Chance: {t[3]}%\n\n7-Day Forecast:\n{lines}\n\nGood Morning {city}! Comment your city >> Follow for daily weather! Sound On! \n#Weather #{city.replace(' ','')} #WorldWeatherDailyUpdate #Mausam #WeatherToday #GoodMorning"
+    tip = tip_for(t[4], t[3])
+    return f"{city} - {country} Weather | {date_str} + NEXT 7 DAYS | 6 AM Local Update\n\nToday: {t[1]}C Max / {t[2]}C Min - {t[4]}\nRain Chance: {t[3]}%\nTip: {tip}\n\n7-Day Forecast:\n{lines}\n\nGood Morning {city}! {tip} Comment your city >> Follow for daily weather!\n#Weather #{city.replace(' ','')} #WorldWeatherDailyUpdate #Mausam #WeatherToday #GoodMorning #WeatherForecast"
 
 if __name__ == "__main__":
     pid = os.getenv("PAGE_ID"); tok = os.getenv("PAGE_ACCESS_TOKEN"); only = os.getenv("COUNTRY", "").strip()
