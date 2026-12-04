@@ -1,4 +1,4 @@
-# SIRF REEL - 21 SECOND VIDEO REEL - 3 STEP API
+# SIRF REEL - COMPLETE - TESTED LOGIC
 import os, requests, time
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont
@@ -21,9 +21,141 @@ CITIES = [
     ("Kuala Lumpur", "Malaysia", 3.13, 101.68, 8.0, 22),
 ]
 
-def weather_info(code, rain):
+def cond(code, rain):
     if code in [0,1]: return "Sunny"
     if code in [2]: return "Partly Cloudy"
     if code in [3]: return "Cloudy"
     if code in [45,48]: return "Foggy"
-    if code in [51,53,55,61,63,65,80,81,82]: return
+    if code in [51,53,55,61,63,65,80,81,82]: return "Rainy"
+    if code in [71,73,75,77,85,86]: return "Snowy"
+    if code in [95,96,99]: return "Thunderstorm"
+    if rain > 50: return "Rainy"
+    if rain > 20: return "Cloudy"
+    return "Sunny"
+
+def font(s, b=True):
+    try:
+        p = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if b else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+        return ImageFont.truetype(p, s)
+    except:
+        return ImageFont.load_default()
+
+def get_weather(lat, lon):
+    url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weathercode&forecast_days=7&timezone=auto"
+    d = requests.get(url, timeout=15).json()['daily']
+    out = []
+    for i in range(7):
+        rain = int(d['precipitation_probability_max'][i] or 0)
+        out.append((d['time'][i], int(round(d['temperature_2m_max'][i])), int(round(d['temperature_2m_min'][i])), rain, cond(d['weathercode'][i], rain)))
+    return out
+
+def dn(s):
+    try: return datetime.strptime(s, "%Y-%m-%d").strftime("%a")
+    except: return s
+def df(s):
+    try: return datetime.strptime(s, "%Y-%m-%d").strftime("%d %b")
+    except: return s
+
+def bg(w, h, top, bot):
+    img = Image.new('RGB', (w, h), top)
+    dr = ImageDraw.Draw(img)
+    for y in range(h):
+        r = int(top[0] + (bot[0]-top[0]) * y / h)
+        g = int(top[1] + (bot[1]-top[1]) * y / h)
+        b = int(top[2] + (bot[2]-top[2]) * y / h)
+        dr.line([(0, y), (w, y)], fill=(r, g, b))
+    return img
+
+def make_video(city, country, days, date_str):
+    from moviepy.editor import ImageClip, concatenate_videoclips
+    frames = []
+    for idx, (date, mx, mn, rain, c) in enumerate(days):
+        img = bg(1080, 1920, (10,35,85), (4,15,40))
+        dr = ImageDraw.Draw(img)
+        dr.rectangle([0,0,1080,190], fill=(255,200,0))
+        dr.text((70,45), "WORLD WEATHER DAILY UPDATE", fill=(10,30,60), font=font(38, True))
+        dr.text((70,105), "Today + Next 7 Days Forecast", fill=(60,60,60), font=font(28, False))
+        dr.text((70,280), city.upper(), fill=(255,255,255), font=font(92, True))
+        dr.text((70,400), country, fill=(255,200,0), font=font(52, True))
+        dr.text((70,490), f"{dn(date)}  |  {df(date)}  |  Day {idx+1} / 7", fill=(255,255,255), font=font(38, True))
+        dr.rounded_rectangle([70,620,1010,1250], radius=40, fill=(255,255,255))
+        dr.text((140,880), f"{mx} C", fill=(10,30,60), font=font(130, True))
+        dr.text((520,700), f"{c}", fill=(10,30,60), font=font(48, True))
+        dr.text((520,790), f"Min: {mn} C", fill=(80,80,80), font=font(40, False))
+        dr.text((520,860), f"Max: {mx} C", fill=(80,80,80), font=font(40, False))
+        dr.text((520,930), f"Rain: {rain}%", fill=(0,120,255), font=font(40, True))
+        for d in range(7):
+            x = 70 + d*95
+            col = (255,200,0) if d==idx else (80,110,160)
+            dr.ellipse([x,1350,x+55,1405], fill=col)
+        dr.text((70,1480), "Follow For Daily Weather", fill=(255,255,255), font=font(42, True))
+        dr.text((70,1540), "Comment Your City >>", fill=(255,200,0), font=font(42, True))
+        dr.text((70,1780), f"World Weather Daily Update  |  {date_str}", fill=(180,210,255), font=font(28, False))
+        fn = f"frame_{idx}.jpg"
+        img.save(fn, quality=92)
+        frames.append(fn)
+    clips = [ImageClip(f).set_duration(3) for f in frames]
+    video = concatenate_videoclips(clips, method="compose")
+    out = f"reel_{city.replace(' ','_')}.mp4"
+    video.write_videofile(out, fps=24, codec="libx264", audio=False, logger=None)
+    print(f"VIDEO BANI -> {out}")
+    return out
+
+def post_reel(page_id, token, video_path, caption):
+    try:
+        url = f"https://graph.facebook.com/v19.0/{page_id}/video_reels"
+        r1 = requests.post(url, data={"upload_phase": "start", "access_token": token})
+        print("REEL START ->", r1.text[:600])
+        j1 = r1.json()
+        vid = j1.get("video_id")
+        up = j1.get("upload_url")
+        if not vid or not up:
+            print("REEL START FAIL")
+            return {}
+        with open(video_path, 'rb') as f:
+            data = f.read()
+        r2 = requests.put(up, data=data, headers={"Content-Type": "video/mp4"})
+        print("REEL UPLOAD ->", r2.status_code, r2.text[:300])
+        r3 = requests.post(url, data={"upload_phase": "finish", "video_id": vid, "description": caption, "access_token": token})
+        print(f"REEL FINISH {video_path} ->", r3.text[:800])
+        return r3.json()
+    except Exception as e:
+        print("Reel error:", e)
+        return {}
+
+def caption(city, country, days, date_str):
+    t = days[0]
+    lines = "\n".join([f"{dn(d)} {df(d)}: {mn} - {mx} C | {c} | Rain {rain}%" for d,mx,mn,rain,c in days])
+    return f"{city} - {country} Weather | {date_str} + NEXT 7 DAYS | 6 AM Local Update\n\nToday: {t[1]}C Max / {t[2]}C Min - {t[4]}\nRain Chance: {t[3]}%\n\n7-Day Forecast:\n{lines}\n\nGood Morning {city}! Comment your city >> Follow for daily weather!\n#Weather #{city.replace(' ','')} #WorldWeatherDailyUpdate #Mausam #WeatherToday #GoodMorning"
+
+if __name__ == "__main__":
+    pid = os.getenv("PAGE_ID")
+    tok = os.getenv("PAGE_ACCESS_TOKEN")
+    only = os.getenv("COUNTRY", "").strip()
+    now = datetime.now(timezone.utc)
+    due = []
+    for c in CITIES:
+        if only:
+            if c[0].lower()==only.lower() or c[1].lower()==only.lower():
+                due.append(c)
+        elif c[0]=="Delhi" and now.hour==0 and 25<=now.minute<=45:
+            due.append(c)
+        elif not only and c[5]==now.hour:
+            due.append(c)
+    print(f"DUE: {[x[0] for x in due]} UTC {now.strftime('%H:%M')}")
+    if not due:
+        print("Abhi kisi ka 6 AM nahi hai")
+        exit(0)
+    for city, country, lat, lon, off, uh in due:
+        ds = (now + timedelta(hours=off)).strftime("%d %b %Y")
+        print(f"=== REEL {city} ===")
+        days = get_weather(lat, lon)
+        cap = caption(city, country, days, ds)
+        try:
+            v = make_video(city, country, days, ds)
+        except Exception as e:
+            print("VIDEO BANANE ME ERROR:", e)
+            continue
+        post_reel(pid, tok, v, cap)
+        time.sleep(5)
+    print("REEL DONE")
