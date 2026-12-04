@@ -1,11 +1,9 @@
-# FINAL V13 - KHUD CHECK KIYA HUA - Sab errors ek saath fix - No partial fix
-import os, requests, time, io, sys, traceback
+# V15 REEL - FINAL - Sab check kiya hua
+import os, requests, time, io, sys, traceback, random
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
 import numpy as np
-
-print("=== V13 FINAL - SAB CHECK KIYA HUA ===")
-
+print("=== V15 REEL START ===")
 CITIES = [
     ("Karachi", "Pakistan", 24.86, 67.00, 5.0, 1),
     ("Delhi", "India", 28.61, 77.20, 5.5, 0),
@@ -23,39 +21,15 @@ CITIES = [
     ("Sydney", "Australia", -33.86, 151.20, 11.0, 19),
     ("Kuala Lumpur", "Malaysia", 3.13, 101.68, 8.0, 22),
 ]
-
-# CHECK 1+2: SIRF AASMAN WALI PHOTOS - Log/Bazaar wali ek bhi nahi
 PHOTOS = {
-    "Sunny": [
-        "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1080&q=80&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1502139214982-d0ad755818d8?w=1080&q=80&auto=format&fit=crop",
-    ],
-    "Partly Cloudy": [
-        "https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=80&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1501630834273-4b5604d2ee31?w=1080&q=80&auto=format&fit=crop",
-    ],
-    "Cloudy": [
-        "https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=80&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1478860409698-8707f313ee8b?w=1080&q=80&auto=format&fit=crop",
-    ],
-    "Rainy": [
-        "https://images.unsplash.com/photo-1428592953211-077101b2021b?w=1080&q=80&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1519692933481-e162a57d6721?w=1080&q=80&auto=format&fit=crop",
-    ],
-    "Thunderstorm": [
-        "https://images.unsplash.com/photo-1605727216801-e27ce1d0cc28?w=1080&q=80&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=80&auto=format&fit=crop",
-    ],
-    "Snowy": [
-        "https://images.unsplash.com/photo-1416431168657-a6d8f5c4f4e2?w=1080&q=80&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1517299321609-52687d1bc55a?w=1080&q=80&auto=format&fit=crop",
-    ],
-    "Foggy": [
-        "https://images.unsplash.com/photo-1483664852095-d6cc6870702d?w=1080&q=80&auto=format&fit=crop",
-        "https://images.unsplash.com/photo-1478860409698-8707f313ee8b?w=1080&q=80&auto=format&fit=crop",
-    ],
+    "Sunny": ["https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1502139214982-d0ad755818d8?w=1080&q=80&auto=format&fit=crop"],
+    "Partly Cloudy": ["https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1501630834273-4b5604d2ee31?w=1080&q=80&auto=format&fit=crop"],
+    "Cloudy": ["https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1478860409698-8707f313ee8b?w=1080&q=80&auto=format&fit=crop"],
+    "Rainy": ["https://images.unsplash.com/photo-1428592953211-077101b2021b?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1519692933481-e162a57d6721?w=1080&q=80&auto=format&fit=crop"],
+    "Thunderstorm": ["https://images.unsplash.com/photo-1605727216801-e27ce1d0cc28?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=80&auto=format&fit=crop"],
+    "Snowy": ["https://images.unsplash.com/photo-1416431168657-a6d8f5c4f4e2?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1517299321609-52687d1bc55a?w=1080&q=80&auto=format&fit=crop"],
+    "Foggy": ["https://images.unsplash.com/photo-1483664852095-d6cc6870702d?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1478860409698-8707f313ee8b?w=1080&q=80&auto=format&fit=crop"],
 }
-
 def cond(code, rain):
     try:
         if code in [0,1]: return "Sunny"
@@ -68,9 +42,7 @@ def cond(code, rain):
         if rain is not None and rain > 50: return "Rainy"
         if rain is not None and rain > 20: return "Cloudy"
         return "Sunny"
-    except:
-        return "Sunny"
-
+    except: return "Sunny"
 def tip_for(c, rain):
     if c == "Rainy": return "Take umbrella with you."
     if c == "Thunderstorm": return "Stay indoors, stay safe."
@@ -79,30 +51,36 @@ def tip_for(c, rain):
     if c == "Foggy": return "Drive carefully, low visibility."
     if c == "Cloudy": return "Pleasant day, enjoy."
     return "Beautiful day, enjoy."
-
 def font(s, b=True):
     for p in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if b else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]:
         try: return ImageFont.truetype(p, s)
         except: continue
     try: return ImageFont.truetype("DejaVuSans.ttf", s)
     except: return ImageFont.load_default()
-
-def get_weather(lat, lon):
+def get_weather(lat, lon, city_offset=0):
     for attempt in range(3):
         try:
-            url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weathercode&forecast_days=7&timezone=auto"
-            d = requests.get(url, timeout=25).json()['daily']
+            cache_buster = int(time.time()) + random.randint(1, 1000)
+            url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weathercode&forecast_days=7&timezone=auto&_cb={cache_buster}"
+            headers = {"Cache-Control": "no-cache, no-store", "Pragma": "no-cache", "User-Agent": "Mozilla/5.0"}
+            fetch_time = datetime.now(timezone.utc) + timedelta(hours=city_offset)
+            print(f"LATEST FETCH - Try {attempt+1} - Time={fetch_time.strftime('%d %b %Y %H:%M')} - City Time")
+            d = requests.get(url, timeout=25, headers=headers).json()['daily']
             out = []
             for i in range(7):
                 try: rain = int(d['precipitation_probability_max'][i] or 0)
                 except: rain = 0
                 out.append((d['time'][i], int(round(d['temperature_2m_max'][i])), int(round(d['temperature_2m_min'][i])), rain, cond(d['weathercode'][i], rain)))
-            print(f"WEATHER OK - {len(out)} din")
+            today_in_city = (datetime.now(timezone.utc) + timedelta(hours=city_offset)).strftime("%Y-%m-%d")
+            api_first_day = out[0][0] if out else "NONE"
+            print(f"DATE CHECK - Aaj={today_in_city} | API={api_first_day}")
+            if api_first_day != today_in_city:
+                print(f"WARNING: Purana data - Dobara try"); time.sleep(2); continue
+            print(f"LATEST DATA CONFIRMED - {out[0][0]} Fresh Hai! Temp {out[0][1]}C - {out[0][4]}")
             return out
         except Exception as e:
             print(f"Weather try {attempt+1} fail: {e}"); time.sleep(2)
     return []
-
 def dn(s):
     try: return datetime.strptime(s, "%Y-%m-%d").strftime("%A")
     except: return s
@@ -112,7 +90,6 @@ def dn_short(s):
 def df(s):
     try: return datetime.strptime(s, "%Y-%m-%d").strftime("%d %b")
     except: return s
-
 def make_gradient(condition, W=1080, H=1920):
     if condition == "Sunny": top, bot = (30,60,120), (255,150,60)
     elif condition == "Rainy": top, bot = (15,30,70), (30,90,160)
@@ -126,13 +103,11 @@ def make_gradient(condition, W=1080, H=1920):
         t = y / H
         dr0.line([(0,y),(W,y)], fill=(int(top[0]+(bot[0]-top[0])*t), int(top[1]+(bot[1]-top[1])*t), int(top[2]+(bot[2]-top[2])*t)))
     return img
-
 _photo_cache = {}
 def bg_for_weather(condition):
     W, H = 1080, 1920
     if condition in _photo_cache:
-        img = _photo_cache[condition].copy()
-        print(f"PHOTO MATCH -> {condition} : cache se")
+        img = _photo_cache[condition].copy(); print(f"PHOTO MATCH -> {condition} : cache se")
     else:
         img = None
         for url in PHOTOS.get(condition, PHOTOS["Cloudy"]):
@@ -141,29 +116,22 @@ def bg_for_weather(condition):
                 r = requests.get(url, timeout=25, headers={"User-Agent": "Mozilla/5.0"}, allow_redirects=True)
                 if r.status_code == 200 and len(r.content) > 10000:
                     img = Image.open(io.BytesIO(r.content)).convert('RGB')
-                    print(f"PHOTO MATCH OK -> {condition} SIZE={len(r.content)}")
-                    break
-                else:
-                    print(f"PHOTO FAIL status {r.status_code} - agli photo")
+                    print(f"PHOTO MATCH OK -> {condition} SIZE={len(r.content)}"); break
+                else: print(f"PHOTO FAIL status {r.status_code} - agli photo")
             except Exception as e:
-                print(f"PHOTO FAIL {condition}: {e} - agli photo")
-                continue
+                print(f"PHOTO FAIL {condition}: {e} - agli photo"); continue
         if img is None:
-            print(f"PHOTO SAB FAIL {condition} - gradient, reel rukegi nahi")
-            img = make_gradient(condition, W, H)
+            print(f"PHOTO SAB FAIL {condition} - gradient"); img = make_gradient(condition, W, H)
         else:
             try:
-                w, h = img.size
-                scale = max(W/w, H/h)
+                w, h = img.size; scale = max(W/w, H/h)
                 img = img.resize((int(w*scale), int(h*scale)), Image.LANCZOS)
                 img = img.filter(ImageFilter.GaussianBlur(radius=1.2))
                 left = (img.size[0]-W)//2; top_y = (img.size[1]-H)//2
                 img = img.crop((left, top_y, left+W, top_y+H))
-                img = ImageEnhance.Color(img).enhance(1.15)
-                img = ImageEnhance.Contrast(img).enhance(1.05)
+                img = ImageEnhance.Color(img).enhance(1.15); img = ImageEnhance.Contrast(img).enhance(1.05)
             except Exception as e:
-                print(f"Photo resize fail: {e}")
-                img = make_gradient(condition, W, H)
+                print(f"Photo resize fail: {e}"); img = make_gradient(condition, W, H)
             _photo_cache[condition] = img.copy()
     try:
         overlay = Image.new('RGBA', (W, H), (0,0,0,0))
@@ -172,10 +140,8 @@ def bg_for_weather(condition):
             alpha = int(40 + (110 * (y / H)))
             dr_o.line([(0, y), (W, y)], fill=(0, 0, 20, alpha))
         img = Image.alpha_composite(img.convert('RGBA'), overlay).convert('RGB')
-    except Exception as e:
-        print(f"Overlay fail: {e}")
+    except Exception as e: print(f"Overlay fail: {e}")
     return img, ImageDraw.Draw(img, 'RGBA')
-
 def make_dhun(duration=25.0, fps=44100):
     try:
         n = int(duration * fps)
@@ -186,47 +152,37 @@ def make_dhun(duration=25.0, fps=44100):
         chord_len = int(2.6 * fps); idx = 0
         for ch in prog:
             if idx + chord_len >= n: break
-            notes = chords[ch]
-            tt = np.linspace(0, 2.6, chord_len)
+            notes = chords[ch]; tt = np.linspace(0, 2.6, chord_len)
             env_pad = np.sin(np.pi * tt / 2.6) ** 1.2 * 0.018
             for f in notes: sig[idx:idx+chord_len] += np.sin(2*np.pi*f*tt) * env_pad
             arp_len = int(0.65 * fps)
             for a in range(4):
                 s = idx + a * arp_len
                 if s + arp_len >= n: break
-                f = notes[a % len(notes)] * 2
-                t2 = np.linspace(0, 0.65, arp_len)
+                f = notes[a % len(notes)] * 2; t2 = np.linspace(0, 0.65, arp_len)
                 env2 = np.exp(-t2*2.5) * (1 - np.exp(-t2*30))
                 sig[s:s+arp_len] += np.sin(2*np.pi*f*t2) * env2 * 0.05
                 sig[s:s+arp_len] += np.sin(2*np.pi*f*2*t2) * env2 * 0.008
             idx += chord_len
         echo = np.zeros_like(sig)
         if len(sig) > 8000: echo[8000:] = sig[:-8000] * 0.12
-        sig = sig + echo
-        fade = int(1.2 * fps)
+        sig = sig + echo; fade = int(1.2 * fps)
         if len(sig) > fade*2:
-            sig[:fade] *= np.linspace(0, 1, fade)
-            sig[-fade:] *= np.linspace(1, 0, fade)
+            sig[:fade] *= np.linspace(0, 1, fade); sig[-fade:] *= np.linspace(1, 0, fade)
         return np.clip(sig * 0.85, -0.9, 0.9)
     except Exception as e:
-        print(f"Dhun fail: {e}")
-        return np.zeros(int(duration*44100))
-
+        print(f"Dhun fail: {e}"); return np.zeros(int(duration*44100))
 def make_voice(text, idx):
     try:
         from gtts import gTTS
         fn = f"voice_{idx}.mp3"
         if os.path.exists(fn): os.remove(fn)
-        tts = gTTS(text=text, lang='en', slow=False)
-        tts.save(fn)
+        tts = gTTS(text=text, lang='en', slow=False); tts.save(fn)
         if os.path.exists(fn) and os.path.getsize(fn) > 1000:
-            print(f"VOICE OK -> {text[:50]}")
-            return fn
+            print(f"VOICE OK -> {text[:50]}"); return fn
         return None
     except Exception as e:
-        print(f"Voice fail: {e}")
-        return None
-
+        print(f"Voice fail: {e}"); return None
 def make_video(city, country, days, date_str):
     try:
         from moviepy.editor import ImageClip, concatenate_videoclips, AudioFileClip, concatenate_audioclips, CompositeAudioClip
@@ -260,15 +216,13 @@ def make_video(city, country, days, date_str):
             dr.text((110,1315), f"Rain Chance {rain}%", fill=(0,100,220), font=font(28, True))
             for d in range(7):
                 d_date, d_mx, d_mn, d_rain, d_c = days[d]
-                x = 60 + d*140
-                bgc = (255,200,0,255) if d == idx else (255,255,255,220)
+                x = 60 + d*140; bgc = (255,200,0,255) if d == idx else (255,255,255,220)
                 dr.rounded_rectangle([x,1410,x+125,1560], radius=20, fill=bgc)
                 dr.ellipse([x+45,1430,x+80,1465], fill=(0,130,255,255) if d!=idx else (255,255,255,255))
                 dr.text((x+25,1475), dn_short(d_date), fill=(10,20,50), font=font(24, True))
                 dr.text((x+25,1505), f"{d_mx}°", fill=(10,20,50), font=font(26, True))
             dr.rounded_rectangle([60,1610,1030,1670], radius=30, fill=(255,200,0,255))
             dr.text((90,1625), "Follow For Daily Weather  •  Comment Your City", fill=(10,20,50), font=font(26, True))
-            # CHECK 3: Neeche koi text nahi - taake Facebook caption se overlap na ho
         except Exception as e:
             print(f"Draw fail frame {idx}: {e}"); traceback.print_exc()
         fn = f"frame_{idx}.jpg"
@@ -282,13 +236,10 @@ def make_video(city, country, days, date_str):
         added = False
         if voice_file and os.path.exists(voice_file):
             try:
-                ac = AudioFileClip(voice_file)
-                ac = ac.set_duration(min(max(ac.duration, 3.0), 4.5))
-                audio_clips.append(ac); added = True
+                ac = AudioFileClip(voice_file); ac = ac.set_duration(min(max(ac.duration, 3.0), 4.5)); audio_clips.append(ac); added = True
             except Exception as e: print(f"Audio clip fail: {e}")
         if not added:
-            snd = np.zeros((int(3.0*44100), 1)) * 0.01
-            audio_clips.append(AudioArrayClip(snd, fps=44100))
+            snd = np.zeros((int(3.0*44100), 1)) * 0.01; audio_clips.append(AudioArrayClip(snd, fps=44100))
     if not frames: raise Exception("Koi frame nahi bana")
     clips = []
     for i, f in enumerate(frames):
@@ -301,17 +252,14 @@ def make_video(city, country, days, date_str):
     if total_dur is None or total_dur <= 0: total_dur = len(frames)*3.0
     print(f"TOTAL DURATION = {total_dur} sec")
     dhun_sig = make_dhun(duration=total_dur, fps=44100)
-    dhun_clip = AudioArrayClip(dhun_sig.reshape(-1, 1), fps=44100)
-    dhun_clip = dhun_clip.volumex(0.35)
+    dhun_clip = AudioArrayClip(dhun_sig.reshape(-1, 1), fps=44100); dhun_clip = dhun_clip.volumex(0.35)
     final_audio = CompositeAudioClip([voice_audio, dhun_clip.set_duration(total_dur)])
     video = video.set_audio(final_audio)
     out = f"reel_{city.replace(' ','_')}.mp4"
     video.write_videofile(out, fps=24, codec="libx264", audio_codec="aac", logger=None)
-    if not os.path.exists(out) or os.path.getsize(out) < 10000:
-        raise Exception(f"Video kharab size={os.path.getsize(out) if os.path.exists(out) else 0}")
+    if not os.path.exists(out) or os.path.getsize(out) < 10000: raise Exception(f"Video kharab size={os.path.getsize(out) if os.path.exists(out) else 0}")
     print(f"VIDEO OK -> {out} SIZE={os.path.getsize(out)}")
     return out
-
 def check_status(video_id, token):
     for i in range(10):
         time.sleep(30)
@@ -319,19 +267,16 @@ def check_status(video_id, token):
             r = requests.get(f"https://graph.facebook.com/v19.0/{video_id}?fields=status&access_token={token}", timeout=20)
             print(f"STATUS CHECK {i+1}/10 ->", r.text[:1000])
             j = r.json(); st = j.get("status", {})
-            pub = st.get("publishing_phase", {}).get("publish_status", "")
-            code = st.get("video_status", "")
+            pub = st.get("publishing_phase", {}).get("publish_status", ""); code = st.get("video_status", "")
             if pub == "published": print("VIDEO PUBLISHED"); return True
             if pub == "draft": print("VIDEO DRAFT ME HAI"); return False
             if code in ["error", "failed"]: print("VIDEO FAIL"); return False
         except Exception as e: print(f"Status error: {e}")
-    print("STATUS CHECK KHATAM - 15 min baad Reels me dekho")
-    return True
-
+    print("STATUS CHECK KHATAM - 15 min baad Reels me dekho"); return True
 def post_reel(page_id, token, video_path, caption):
     try:
         if not page_id or not token:
-            print("ERROR: PAGE_ID ya TOKEN khali - Secrets check karo"); return {}
+            print("ERROR: PAGE_ID ya TOKEN khali"); return {}
         if not os.path.exists(video_path):
             print(f"ERROR: Video nahi mili {video_path}"); return {}
         print(f"PAGE_ID={page_id} VIDEO={video_path} SIZE={os.path.getsize(video_path)}")
@@ -356,21 +301,18 @@ def post_reel(page_id, token, video_path, caption):
         print("FINISH FAIL:", j3); return j3
     except Exception as e:
         print(f"Reel error: {e}"); traceback.print_exc(); return {}
-
 def caption(city, country, days, date_str):
     t = days[0]
     lines = "\n".join([f"{dn_short(d)} {df(d)}: {mn} - {mx} C | {c} | Rain {rain}%" for d,mx,mn,rain,c in days])
     tip = tip_for(t[4], t[3])
     return f"{city} - {country} Weather | {date_str} + NEXT 7 DAYS | 6 AM Local Update\n\nToday: {t[1]}C Max / {t[2]}C Min - {t[4]}\nRain Chance: {t[3]}%\nTip: {tip}\n\n7-Day Forecast:\n{lines}\n\nGood Morning {city}! {tip} Comment your city >> Follow for daily weather!\n#Weather #{city.replace(' ','')} #WorldWeatherDailyUpdate #Mausam #WeatherToday #GoodMorning #WeatherForecast"
-
 if __name__ == "__main__":
     try:
         pid = os.getenv("PAGE_ID"); tok = os.getenv("PAGE_ACCESS_TOKEN"); only = (os.getenv("COUNTRY", "") or "").strip()
         print(f"PAGE_ID={pid} COUNTRY={only} TOKEN_HAI={'YES' if tok else 'NO'}")
         if not pid or not tok:
             print("ERROR: Secrets me PAGE_ID / PAGE_ACCESS_TOKEN nahi hai"); sys.exit(1)
-        if pid.strip() != "1538502566002819":
-            print(f"WARNING: PAGE_ID galat lag raha hai {pid} - sahi wala 1538502566002819 hai")
+        if pid.strip() != "1538502566002819": print(f"WARNING: PAGE_ID galat lag raha hai {pid} - sahi wala 1538502566002819 hai")
         now = datetime.now(timezone.utc); due = []
         for c in CITIES:
             if only:
@@ -383,7 +325,7 @@ if __name__ == "__main__":
         for city, country, lat, lon, off, uh in due:
             ds = (now + timedelta(hours=off)).strftime("%d %b %Y")
             print(f"=== REEL {city} ===")
-            days = get_weather(lat, lon)
+            days = get_weather(lat, lon, off)
             if not days: print("Weather nahi mili, skip"); continue
             cap = caption(city, country, days, ds)
             try: v = make_video(city, country, days, ds)
