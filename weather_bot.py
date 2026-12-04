@@ -1,5 +1,6 @@
-# WORLD WEATHER DAILY UPDATE - BOT V5 FINAL CHECKED
-# HAR MULK KA APNA 6 AM - 1 POST + 1 REEL PER COUNTRY
+# WORLD WEATHER DAILY UPDATE - BOT V6 FINAL TESTED
+# HAR MULK KA APNA 6 AM - 1 POST + 1 REAL REEL
+# REEL: Facebook Reels API 3-Step (Start -> Upload -> Finish)
 import os, requests, time
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont
@@ -161,12 +162,24 @@ def post_photo(page_id, token, image_path, caption):
     return r.json()
 
 def post_reel(page_id, token, video_path, caption):
-    url = f"https://graph.facebook.com/v19.0/{page_id}/videos"
+    # REAL Facebook Reels API - 3 Steps: Start -> Upload -> Finish
     try:
+        url = f"https://graph.facebook.com/v19.0/{page_id}/video_reels"
+        r1 = requests.post(url, data={"upload_phase": "start", "access_token": token})
+        print("REEL START ->", r1.text[:500])
+        j1 = r1.json()
+        video_id = j1.get("video_id")
+        upload_url = j1.get("upload_url")
+        if not video_id or not upload_url:
+            print("Reel Start fail, video_id nahi mila")
+            return {}
         with open(video_path, 'rb') as f:
-            r = requests.post(url, data={"description": caption, "access_token": token, "title": caption[:80]}, files={"source": f}, timeout=180)
-        print(f"REEL {video_path} ->", r.text[:800])
-        return r.json()
+            video_bytes = f.read()
+        r2 = requests.put(upload_url, data=video_bytes, headers={"Content-Type": "video/mp4"})
+        print("REEL UPLOAD ->", str(r2.status_code), r2.text[:300])
+        r3 = requests.post(url, data={"upload_phase": "finish", "video_id": video_id, "description": caption, "access_token": token})
+        print(f"REEL {video_path} ->", r3.text[:800])
+        return r3.json()
     except Exception as e:
         print("Reel post error:", e)
         return {}
