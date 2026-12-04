@@ -1,4 +1,4 @@
-# FINAL REEL CODE - PAGE ID: 1538502566002819
+# FINAL REEL CODE - PAGE ID: 1538502566002819 - UPLOAD FIXED
 import os, requests, time
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont
@@ -109,22 +109,25 @@ def post_reel(page_id, token, video_path, caption):
         j1 = r1.json()
         vid = j1.get("video_id")
         up = j1.get("upload_url")
-        if vid and up:
-            with open(video_path, 'rb') as f:
-                data = f.read()
-            r2 = requests.put(up, data=data, headers={"Content-Type": "video/mp4"})
-            print("REEL UPLOAD ->", r2.status_code, r2.text[:500])
-            r3 = requests.post(url, data={"upload_phase": "finish", "video_id": vid, "description": caption, "access_token": token})
-            print("REEL FINISH ->", r3.text[:1000])
-            if "id" in r3.text or "success" in r3.text:
-                print("REEL HO GAYI - SUCCESS")
-                return r3.json()
-        print("REELS API FAIL - Fallback try kar rahe hain...")
-        url2 = f"https://graph.facebook.com/v19.0/{page_id}/videos"
+        if not vid or not up:
+            print("REEL START FAIL")
+            return {}
         with open(video_path, 'rb') as f:
-            r4 = requests.post(url2, data={"description": caption, "access_token": token, "title": caption[:80]}, files={"source": f})
-        print("FALLBACK VIDEO ->", r4.text[:1000])
-        return r4.json()
+            data = f.read()
+        headers = {"Authorization": f"OAuth {token}", "Content-Type": "video/mp4", "file_size": str(len(data))}
+        r2 = requests.put(up, data=data, headers=headers)
+        print("REEL UPLOAD ->", r2.status_code, r2.text[:800])
+        if r2.status_code != 200 and r2.status_code != 201:
+            print("UPLOAD FAIL")
+            return {}
+        r3 = requests.post(url, data={"upload_phase": "finish", "video_id": vid, "description": caption, "access_token": token})
+        print("REEL FINISH ->", r3.text[:1000])
+        j3 = r3.json()
+        if j3.get("success") == True:
+            print("REEL HO GAYI - SUCCESS - PAKKA WALI")
+            return j3
+        print("FINISH FAIL")
+        return j3
     except Exception as e:
         print("Reel error:", e)
         return {}
