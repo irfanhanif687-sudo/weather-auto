@@ -1,34 +1,28 @@
 name: Daily POST Only
-
 on:
-  schedule:
-    - cron: '30 0 * * *'
-    - cron: '0 1 * * *'
-    - cron: '0 2 * * *'
-    - cron: '0 3 * * *'
-    - cron: '0 5 * * *'
-    - cron: '0 6 * * *'
-    - cron: '0 11 * * *'
-    - cron: '0 19 * * *'
-    - cron: '0 22 * * *'
   workflow_dispatch:
     inputs:
       country:
-        description: 'Test ke liye 1 mulk - jaise Karachi'
+        description: 'City likho - jaise Karachi'
         required: false
-        default: ''
-
+        default: 'Karachi'
+        type: string
+  schedule:
+    - cron: '0 * * * *'
 jobs:
-  post-only:
+  post:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install requests Pillow
-      - run: python weather_post.py
+      - name: Install
+        run: |
+          pip install requests==2.32.3 Pillow==10.4.0 numpy==1.26.4
+      - name: Run Post
         env:
           PAGE_ID: ${{ secrets.PAGE_ID }}
           PAGE_ACCESS_TOKEN: ${{ secrets.PAGE_ACCESS_TOKEN }}
           COUNTRY: ${{ inputs.country }}
+        run: python weather_post.py
