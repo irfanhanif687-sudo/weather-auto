@@ -1,6 +1,5 @@
-# WORLD WEATHER DAILY UPDATE - BOT V4 FINAL
-# HAR MULK KA APNA 6 AM - POST + REEL
-# 100% FREE - GitHub Actions + Open-Meteo + 【entity-Facebook¦canonical_name=Facebook】
+# WORLD WEATHER DAILY UPDATE - BOT V5 FINAL CHECKED
+# HAR MULK KA APNA 6 AM - 1 POST + 1 REEL PER COUNTRY
 import os, requests, time
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont
@@ -24,16 +23,16 @@ CITIES = [
 ]
 
 def weather_info(code, rain):
-    if code in [0,1]: return ("Sunny", (255,200,0))
-    if code in [2]: return ("Partly Cloudy", (180,210,255))
-    if code in [3]: return ("Cloudy", (180,190,210))
-    if code in [45,48]: return ("Foggy", (200,200,200))
-    if code in [51,53,55,61,63,65,80,81,82]: return ("Rainy", (80,180,255))
-    if code in [71,73,75,77,85,86]: return ("Snowy", (200,240,255))
-    if code in [95,96,99]: return ("Thunderstorm", (255,180,80))
-    if rain > 50: return ("Rainy", (80,180,255))
-    if rain > 20: return ("Cloudy", (180,190,210))
-    return ("Sunny", (255,200,0))
+    if code in [0,1]: return "Sunny"
+    if code in [2]: return "Partly Cloudy"
+    if code in [3]: return "Cloudy"
+    if code in [45,48]: return "Foggy"
+    if code in [51,53,55,61,63,65,80,81,82]: return "Rainy"
+    if code in [71,73,75,77,85,86]: return "Snowy"
+    if code in [95,96,99]: return "Thunderstorm"
+    if rain > 50: return "Rainy"
+    if rain > 20: return "Cloudy"
+    return "Sunny"
 
 def get_font(size, bold=True):
     try:
@@ -53,7 +52,7 @@ def get_weather_one(lat, lon):
             mn = int(round(d['temperature_2m_min'][i]))
             rain = int(d['precipitation_probability_max'][i] or 0)
             code = d['weathercode'][i]
-            cond, col = weather_info(code, rain)
+            cond = weather_info(code, rain)
             days.append((date, mx, mn, rain, cond))
         return days
     except Exception as e:
@@ -83,7 +82,7 @@ def gradient_bg(w, h, top, bottom):
         draw.line([(0, y), (w, y)], fill=(r, g, b))
     return img
 
-def make_country_image(city, country, days, date_str, local_time_str):
+def make_country_image(city, country, days, date_str):
     img = gradient_bg(1080, 1080, (10,35,85), (4,15,40))
     draw = ImageDraw.Draw(img)
     draw.rectangle([0,0,1080,118], fill=(255,200,0))
@@ -117,7 +116,7 @@ def make_reel_video(city, country, days, date_str):
     try:
         try:
             from moviepy import ImageClip, concatenate_videoclips
-        except:
+        except Exception:
             from moviepy.editor import ImageClip, concatenate_videoclips
         frames = []
         for idx, (date, mx, mn, rain, cond) in enumerate(days):
@@ -162,11 +161,11 @@ def post_photo(page_id, token, image_path, caption):
     return r.json()
 
 def post_reel(page_id, token, video_path, caption):
-    url = f"https://graph.facebook.com/v19.0/{page_id}/video_reels"
+    url = f"https://graph.facebook.com/v19.0/{page_id}/videos"
     try:
         with open(video_path, 'rb') as f:
-            r = requests.post(url, data={"description": caption, "access_token": token}, files={"video": f}, timeout=120)
-        print(f"REEL {video_path} ->", r.text[:600])
+            r = requests.post(url, data={"description": caption, "access_token": token, "title": caption[:80]}, files={"source": f}, timeout=180)
+        print(f"REEL {video_path} ->", r.text[:800])
         return r.json()
     except Exception as e:
         print("Reel post error:", e)
@@ -211,7 +210,7 @@ if __name__ == "__main__":
         date_str = local_now.strftime("%d %b %Y")
         print(f"\n=== {city}, {country} - Local 6 AM - Date {date_str} ===")
         days = get_weather_one(lat, lon)
-        img = make_country_image(city, country, days, date_str, "6 AM")
+        img = make_country_image(city, country, days, date_str)
         caption = make_caption(city, country, days, date_str)
         post_photo(page_id, token, img, caption)
         time.sleep(3)
