@@ -1,4 +1,4 @@
-# SIRF REEL - COMPLETE - TESTED LOGIC
+# POORA CODE - SIRF REEL - FALLBACK KE SATH
 import os, requests, time
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont
@@ -52,6 +52,7 @@ def get_weather(lat, lon):
 def dn(s):
     try: return datetime.strptime(s, "%Y-%m-%d").strftime("%a")
     except: return s
+
 def df(s):
     try: return datetime.strptime(s, "%Y-%m-%d").strftime("%d %b")
     except: return s
@@ -105,20 +106,26 @@ def post_reel(page_id, token, video_path, caption):
     try:
         url = f"https://graph.facebook.com/v19.0/{page_id}/video_reels"
         r1 = requests.post(url, data={"upload_phase": "start", "access_token": token})
-        print("REEL START ->", r1.text[:600])
+        print("REEL START ->", r1.text[:1000])
         j1 = r1.json()
         vid = j1.get("video_id")
         up = j1.get("upload_url")
-        if not vid or not up:
-            print("REEL START FAIL")
-            return {}
+        if vid and up:
+            with open(video_path, 'rb') as f:
+                data = f.read()
+            r2 = requests.put(up, data=data, headers={"Content-Type": "video/mp4"})
+            print("REEL UPLOAD ->", r2.status_code, r2.text[:500])
+            r3 = requests.post(url, data={"upload_phase": "finish", "video_id": vid, "description": caption, "access_token": token})
+            print("REEL FINISH ->", r3.text[:1000])
+            if "id" in r3.text or "success" in r3.text:
+                print("REEL HO GAYI - SUCCESS")
+                return r3.json()
+        print("REELS API FAIL - Ab Videos wala tareeqa try kar rahe hain...")
+        url2 = f"https://graph.facebook.com/v19.0/{page_id}/videos"
         with open(video_path, 'rb') as f:
-            data = f.read()
-        r2 = requests.put(up, data=data, headers={"Content-Type": "video/mp4"})
-        print("REEL UPLOAD ->", r2.status_code, r2.text[:300])
-        r3 = requests.post(url, data={"upload_phase": "finish", "video_id": vid, "description": caption, "access_token": token})
-        print(f"REEL FINISH {video_path} ->", r3.text[:800])
-        return r3.json()
+            r4 = requests.post(url2, data={"description": caption, "access_token": token, "title": caption[:80]}, files={"source": f})
+        print("FALLBACK VIDEO ->", r4.text[:1000])
+        return r4.json()
     except Exception as e:
         print("Reel error:", e)
         return {}
@@ -142,9 +149,9 @@ if __name__ == "__main__":
             due.append(c)
         elif not only and c[5]==now.hour:
             due.append(c)
-    print(f"DUE: {[x[0] for x in due]} UTC {now.strftime('%H:%M')}")
+    print(f"DUE: {[x[0] for x in due]} UTC {now.strftime('%H:%M')} COUNTRY_INPUT={only}")
     if not due:
-        print("Abhi kisi ka 6 AM nahi hai")
+        print("Abhi kisi ka 6 AM nahi hai - COUNTRY khaali hai is liye kuch nahi hoga")
         exit(0)
     for city, country, lat, lon, off, uh in due:
         ds = (now + timedelta(hours=off)).strftime("%d %b %Y")
