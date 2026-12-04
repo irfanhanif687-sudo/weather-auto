@@ -1,6 +1,6 @@
-# WORLD WEATHER DAILY UPDATE - BOT V4
-# HAR MULK KA APNA 6 AM - LOCAL TIME
-# 100% FREE - 【entity-GitHub¦canonical_name=GitHub】 Actions + Open-Meteo + Facebook
+# WORLD WEATHER DAILY UPDATE - BOT V4 FINAL
+# HAR MULK KA APNA 6 AM - POST + REEL
+# 100% FREE - GitHub Actions + Open-Meteo + 【entity-Facebook¦canonical_name=Facebook】
 import os, requests, time
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont
@@ -115,7 +115,10 @@ def make_country_image(city, country, days, date_str, local_time_str):
 
 def make_reel_video(city, country, days, date_str):
     try:
-        from moviepy.editor import ImageClip, concatenate_videoclips
+        try:
+            from moviepy import ImageClip, concatenate_videoclips
+        except:
+            from moviepy.editor import ImageClip, concatenate_videoclips
         frames = []
         for idx, (date, mx, mn, rain, cond) in enumerate(days):
             img = gradient_bg(1080, 1920, (10,35,85), (4,15,40))
