@@ -1,4 +1,4 @@
-# FINAL REEL CODE - PAGE ID: 1538502566002819 - UPLOAD FIXED
+# FINAL REEL - 【entity-META¦canonical_name=Meta】 DOCS KE MUTABIQ CHECK KIYA HUA
 import os, requests, time
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont
@@ -98,7 +98,7 @@ def make_video(city, country, days, date_str):
     video = concatenate_videoclips(clips, method="compose")
     out = f"reel_{city.replace(' ','_')}.mp4"
     video.write_videofile(out, fps=24, codec="libx264", audio=False, logger=None)
-    print(f"VIDEO BANI -> {out}")
+    print(f"VIDEO BANI -> {out} SIZE={os.path.getsize(out)}")
     return out
 
 def post_reel(page_id, token, video_path, caption):
@@ -114,9 +114,11 @@ def post_reel(page_id, token, video_path, caption):
             return {}
         with open(video_path, 'rb') as f:
             data = f.read()
-        headers = {"Authorization": f"OAuth {token}", "Content-Type": "video/mp4", "file_size": str(len(data))}
-        r2 = requests.put(up, data=data, headers=headers)
-        print("REEL UPLOAD ->", r2.status_code, r2.text[:800])
+        print(f"UPLOAD KAR RAHE HAIN - SIZE={len(data)} VIDEO_ID={vid}")
+        # SAHI HEADERS - 【entity-Meta¦canonical_name=Meta】 Docs ke mutabiq - Content-Type NAHI bhejna
+        headers = {"Authorization": f"OAuth {token}", "file_size": str(len(data)), "offset": "0"}
+        r2 = requests.post(up, data=data, headers=headers)
+        print("REEL UPLOAD ->", r2.status_code, r2.text[:1000])
         if r2.status_code != 200 and r2.status_code != 201:
             print("UPLOAD FAIL")
             return {}
