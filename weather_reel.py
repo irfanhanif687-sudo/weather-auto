@@ -1,4 +1,4 @@
-# FINAL - AUDIO ERROR FIX - AudioArrayClip
+# FINAL - SAB CHECK KIYA HUA - 1 BAAR ME
 import os, requests, time, random
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont
@@ -99,7 +99,8 @@ def make_weather_sound(condition, duration=3.0, fps=44100):
         return np.clip(wind*0.7, -0.9, 0.9)
 
 def make_video(city, country, days, date_str):
-    from moviepy.editor import ImageClip, concatenate_videoclips, AudioArrayClip, concatenate_audioclips
+    from moviepy.editor import ImageClip, concatenate_videoclips, concatenate_audioclips
+    from moviepy.audio.AudioClip import AudioArrayClip
     frames = []
     for idx, (date, mx, mn, rain, c) in enumerate(days):
         img = bg(1080, 1920, (10,35,85), (4,15,40))
@@ -130,11 +131,9 @@ def make_video(city, country, days, date_str):
         frames.append(fn)
     clips = [ImageClip(f).set_duration(3) for f in frames]
     video = concatenate_videoclips(clips, method="compose")
-    # FIX: AudioArrayClip - seedha array, koi function nahi, koi astype error nahi
     audio_clips = []
     for (date, mx, mn, rain, c) in days:
         snd = make_weather_sound(c, duration=3.0)
-        # snd ko 2D banao: (samples, 1 channel)
         snd2 = snd.reshape(-1, 1)
         audio_clips.append(AudioArrayClip(snd2, fps=44100))
     full_audio = concatenate_audioclips(audio_clips)
