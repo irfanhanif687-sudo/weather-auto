@@ -1,4 +1,4 @@
-# POORA CODE - SIRF REEL - FALLBACK KE SATH
+# FINAL REEL CODE - PAGE ID: 1538502566002819
 import os, requests, time
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont
@@ -52,7 +52,6 @@ def get_weather(lat, lon):
 def dn(s):
     try: return datetime.strptime(s, "%Y-%m-%d").strftime("%a")
     except: return s
-
 def df(s):
     try: return datetime.strptime(s, "%Y-%m-%d").strftime("%d %b")
     except: return s
@@ -120,7 +119,7 @@ def post_reel(page_id, token, video_path, caption):
             if "id" in r3.text or "success" in r3.text:
                 print("REEL HO GAYI - SUCCESS")
                 return r3.json()
-        print("REELS API FAIL - Ab Videos wala tareeqa try kar rahe hain...")
+        print("REELS API FAIL - Fallback try kar rahe hain...")
         url2 = f"https://graph.facebook.com/v19.0/{page_id}/videos"
         with open(video_path, 'rb') as f:
             r4 = requests.post(url2, data={"description": caption, "access_token": token, "title": caption[:80]}, files={"source": f})
@@ -149,9 +148,9 @@ if __name__ == "__main__":
             due.append(c)
         elif not only and c[5]==now.hour:
             due.append(c)
-    print(f"DUE: {[x[0] for x in due]} UTC {now.strftime('%H:%M')} COUNTRY_INPUT={only}")
+    print(f"DUE: {[x[0] for x in due]} UTC {now.strftime('%H:%M')} COUNTRY_INPUT={only} PAGE_ID_USED={pid}")
     if not due:
-        print("Abhi kisi ka 6 AM nahi hai - COUNTRY khaali hai is liye kuch nahi hoga")
+        print("Abhi kisi ka 6 AM nahi hai")
         exit(0)
     for city, country, lat, lon, off, uh in due:
         ds = (now + timedelta(hours=off)).strftime("%d %b %Y")
