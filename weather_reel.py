@@ -1,4 +1,4 @@
-# FINAL - SAB CHECK KIYA HUA - 1 BAAR ME
+# FINAL - CHECK KIYA HUA - DHUN + WEATHER PICTURES + VOICE
 import os, requests, time, random
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont
@@ -55,92 +55,150 @@ def get_weather(lat, lon):
         return []
 
 def dn(s):
+    try: return datetime.strptime(s, "%Y-%m-%d").strftime("%A")
+    except: return s
+def dn_short(s):
     try: return datetime.strptime(s, "%Y-%m-%d").strftime("%a")
     except: return s
 def df(s):
     try: return datetime.strptime(s, "%Y-%m-%d").strftime("%d %b")
     except: return s
 
-def bg(w, h, top, bot):
-    img = Image.new('RGB', (w, h), top)
-    dr = ImageDraw.Draw(img)
-    for y in range(h):
-        r = int(top[0] + (bot[0]-top[0]) * y / h)
-        g = int(top[1] + (bot[1]-top[1]) * y / h)
-        b = int(top[2] + (bot[2]-top[2]) * y / h)
-        dr.line([(0, y), (w, y)], fill=(r, g, b))
-    return img
-
-def make_weather_sound(condition, duration=3.0, fps=44100):
-    n = int(duration * fps)
-    t = np.linspace(0, duration, n)
-    wind = np.random.randn(n) * 0.05
-    for i in range(1, n):
-        wind[i] = wind[i]*0.1 + wind[i-1]*0.9
-    if condition in ["Sunny", "Partly Cloudy"]:
-        sig = wind * 0.5
-        for _ in range(8):
-            start = random.randint(0, n - 4000)
-            freq = random.randint(2000, 3500)
-            length = random.randint(1500, 3500)
-            chirp_t = np.linspace(0, length/fps, length)
-            chirp = np.sin(2*np.pi*freq*chirp_t) * np.exp(-chirp_t*8) * 0.25
-            sig[start:start+length] += chirp
-        return np.clip(sig, -0.9, 0.9)
+def bg_for_weather(condition):
+    W, H = 1080, 1920
+    if condition == "Sunny": top, bot = (255, 190, 80), (255, 140, 40)
+    elif condition == "Partly Cloudy": top, bot = (120, 180, 255), (255, 200, 120)
+    elif condition == "Cloudy": top, bot = (90, 120, 160), (60, 80, 120)
+    elif condition == "Rainy": top, bot = (40, 80, 140), (20, 40, 90)
+    elif condition == "Thunderstorm": top, bot = (50, 40, 90), (20, 15, 50)
+    elif condition == "Snowy": top, bot = (180, 220, 255), (240, 248, 255)
+    elif condition == "Foggy": top, bot = (160, 170, 180), (110, 120, 130)
+    else: top, bot = (10, 35, 85), (4, 15, 40)
+    img = Image.new('RGB', (W, H), top)
+    dr = ImageDraw.Draw(img, 'RGBA')
+    for y in range(H):
+        r = int(top[0] + (bot[0]-top[0]) * y / H)
+        g = int(top[1] + (bot[1]-top[1]) * y / H)
+        b = int(top[2] + (bot[2]-top[2]) * y / H)
+        dr.line([(0, y), (W, y)], fill=(r, g, b))
+    if condition == "Sunny":
+        for rr, alpha in [(280, 40), (230, 50), (180, 70)]:
+            dr.ellipse([W-380-rr, 280-rr, W-380+rr, 280+rr], fill=(255, 220, 100, alpha))
+        dr.ellipse([W-380-120, 280-120, W-380+120, 280+120], fill=(255, 230, 130, 180))
+    elif condition in ["Partly Cloudy", "Cloudy"]:
+        for cx, cy, s in [(250, 350, 180), (750, 300, 220), (500, 500, 160)]:
+            dr.ellipse([cx-s, cy-60, cx+s, cy+60], fill=(255, 255, 255, 45))
+            dr.ellipse([cx-s+40, cy-90, cx+s-40, cy+30], fill=(255, 255, 255, 40))
+        if condition == "Partly Cloudy":
+            dr.ellipse([W-350-90, 280-90, W-350+90, 280+90], fill=(255, 220, 100, 120))
     elif condition == "Rainy":
-        rain = np.random.randn(n) * 0.35
-        return np.clip(rain*0.6 + wind*0.3, -0.9, 0.9)
+        for _ in range(90):
+            x = random.randint(0, W); y = random.randint(200, 1700)
+            dr.line([(x, y), (x-15, y+45)], fill=(180, 210, 255, 90), width=4)
     elif condition == "Thunderstorm":
-        rain = np.random.randn(n) * 0.3
-        thunder = np.sin(2*np.pi*45*t) * np.exp(-t*1.2) * 0.6
-        thunder += np.sin(2*np.pi*60*t) * np.exp(-((t-1.5)**2)*2) * 0.4
-        return np.clip(rain*0.5 + thunder*0.6 + wind*0.2, -0.9, 0.9)
-    else:
-        return np.clip(wind*0.7, -0.9, 0.9)
+        dr.polygon([(520, 250), (650, 250), (580, 450), (680, 450), (480, 750), (560, 500), (470, 500)], fill=(255, 220, 60, 140))
+        for _ in range(60):
+            x = random.randint(0, W); y = random.randint(200, 1700)
+            dr.line([(x, y), (x-12, y+40)], fill=(180, 200, 255, 80), width=3)
+    elif condition == "Snowy":
+        for _ in range(80):
+            x = random.randint(0, W); y = random.randint(200, 1700); r = random.randint(6, 16)
+            dr.ellipse([x-r, y-r, x+r, y+r], fill=(255, 255, 255, 110))
+    elif condition == "Foggy":
+        for y in [400, 600, 800, 1100]:
+            dr.rectangle([0, y, W, y+70], fill=(255, 255, 255, 35))
+    return img, dr
+
+def make_dhun(duration=25.0, fps=44100):
+    n = int(duration * fps)
+    notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25]
+    sig = np.zeros(n)
+    note_len = int(1.2 * fps)
+    idx = 0; step = 0
+    pattern = [0, 2, 4, 5, 4, 2, 1, 3, 5, 4, 3, 2, 0, 2, 4, 5]
+    while idx + note_len < n:
+        ni = pattern[step % len(pattern)]; freq = notes[ni]
+        tt = np.linspace(0, 1.2, note_len); env = np.sin(np.pi * tt) ** 2
+        note = np.sin(2*np.pi*freq*tt) * env * 0.12
+        note += np.sin(2*np.pi*freq*2*tt) * env * 0.03
+        sig[idx:idx+note_len] += note; idx += note_len; step += 1
+    return np.clip(sig * 0.8, -0.9, 0.9)
+
+def make_voice(text, idx):
+    try:
+        from gtts import gTTS
+        fn = f"voice_{idx}.mp3"
+        tts = gTTS(text=text, lang='en', slow=False)
+        tts.save(fn)
+        print(f"VOICE BANI -> {text}")
+        return fn
+    except Exception as e:
+        print("Voice error:", e)
+        return None
 
 def make_video(city, country, days, date_str):
-    from moviepy.editor import ImageClip, concatenate_videoclips, concatenate_audioclips
+    from moviepy.editor import ImageClip, concatenate_videoclips, AudioFileClip, concatenate_audioclips, CompositeAudioClip
     from moviepy.audio.AudioClip import AudioArrayClip
-    frames = []
+    frames = []; audio_clips = []
     for idx, (date, mx, mn, rain, c) in enumerate(days):
-        img = bg(1080, 1920, (10,35,85), (4,15,40))
-        dr = ImageDraw.Draw(img)
-        dr.rectangle([0,0,1080,190], fill=(255,200,0))
+        img, dr = bg_for_weather(c)
+        dr.rectangle([0,0,1080,190], fill=(255,200,0,255))
         dr.text((70,45), "WORLD WEATHER DAILY UPDATE", fill=(10,30,60), font=font(38, True))
         dr.text((70,105), "Today + Next 7 Days Forecast", fill=(60,60,60), font=font(28, False))
-        dr.text((70,280), city.upper(), fill=(255,255,255), font=font(92, True))
-        dr.text((70,400), country, fill=(255,200,0), font=font(52, True))
-        dr.text((70,490), f"{dn(date)}  |  {df(date)}  |  Day {idx+1} / 7", fill=(255,255,255), font=font(38, True))
-        dr.rounded_rectangle([70,620,1010,1250], radius=40, fill=(255,255,255))
+        txt_col = (20,40,80) if c=="Snowy" else (255,255,255)
+        sub_col = (200,150,0) if c=="Snowy" else (255,200,0)
+        dr.text((70,280), city.upper(), fill=txt_col, font=font(92, True))
+        dr.text((70,400), country, fill=sub_col, font=font(52, True))
+        dr.text((70,490), f"{dn_short(date)}  |  {df(date)}  |  Day {idx+1} / 7", fill=txt_col, font=font(38, True))
+        dr.rounded_rectangle([70,620,1010,1250], radius=40, fill=(255,255,255,235))
         dr.text((140,880), f"{mx} C", fill=(10,30,60), font=font(130, True))
         dr.text((520,700), f"{c}", fill=(10,30,60), font=font(48, True))
         dr.text((520,790), f"Min: {mn} C", fill=(80,80,80), font=font(40, False))
         dr.text((520,860), f"Max: {mx} C", fill=(80,80,80), font=font(40, False))
         dr.text((520,930), f"Rain: {rain}%", fill=(0,120,255), font=font(40, True))
-        sound_txt = "Birds" if c in ["Sunny","Partly Cloudy"] else "Rain" if c=="Rainy" else "Thunder" if c=="Thunderstorm" else "Wind"
-        dr.text((70,1350), f"Sound: {sound_txt} - Sound On!", fill=(255,255,255), font=font(32, True))
+        dr.text((70,1350), "Sound On - Voice + Soft Music", fill=txt_col, font=font(34, True))
         for d in range(7):
             x = 70 + d*95
             col = (255,200,0) if d==idx else (80,110,160)
             dr.ellipse([x,1430,x+55,1485], fill=col)
-        dr.text((70,1560), "Follow For Daily Weather", fill=(255,255,255), font=font(42, True))
-        dr.text((70,1620), "Comment Your City >>", fill=(255,200,0), font=font(42, True))
-        dr.text((70,1780), f"World Weather Daily Update  |  {date_str}", fill=(180,210,255), font=font(28, False))
+        dr.text((70,1560), "Follow For Daily Weather", fill=txt_col, font=font(42, True))
+        dr.text((70,1620), "Comment Your City >>", fill=sub_col, font=font(42, True))
+        dr.text((70,1780), f"World Weather Daily Update  |  {date_str}", fill=(180,210,255) if c!="Snowy" else (100,130,170), font=font(28, False))
         fn = f"frame_{idx}.jpg"
-        img.save(fn, quality=92)
+        img.convert('RGB').save(fn, quality=92)
         frames.append(fn)
-    clips = [ImageClip(f).set_duration(3) for f in frames]
+        if idx == 0:
+            speak = f"{city} weather. Today, {dn(date)}, {c}. Maximum {mx} degrees, minimum {mn} degrees. Rain chance {rain} percent."
+        else:
+            speak = f"{dn(date)}, {c}. Maximum {mx} degrees, minimum {mn} degrees. Rain {rain} percent."
+        voice_file = make_voice(speak, idx)
+        if voice_file and os.path.exists(voice_file):
+            try:
+                ac = AudioFileClip(voice_file)
+                ac = ac.set_duration(min(max(ac.duration, 3.0), 4.5))
+                audio_clips.append(ac)
+            except Exception as e:
+                print("Audio clip error:", e)
+                snd = np.zeros((int(3.0*44100), 1)) * 0.01
+                audio_clips.append(AudioArrayClip(snd, fps=44100))
+        else:
+            snd = np.zeros((int(3.0*44100), 1)) * 0.01
+            audio_clips.append(AudioArrayClip(snd, fps=44100))
+    clips = []
+    for i, f in enumerate(frames):
+        dur = audio_clips[i].duration if i < len(audio_clips) else 3.0
+        clips.append(ImageClip(f).set_duration(dur))
     video = concatenate_videoclips(clips, method="compose")
-    audio_clips = []
-    for (date, mx, mn, rain, c) in days:
-        snd = make_weather_sound(c, duration=3.0)
-        snd2 = snd.reshape(-1, 1)
-        audio_clips.append(AudioArrayClip(snd2, fps=44100))
-    full_audio = concatenate_audioclips(audio_clips)
-    video = video.set_audio(full_audio)
+    voice_audio = concatenate_audioclips(audio_clips)
+    total_dur = voice_audio.duration
+    dhun_sig = make_dhun(duration=total_dur, fps=44100)
+    dhun_clip = AudioArrayClip(dhun_sig.reshape(-1, 1), fps=44100)
+    dhun_clip = dhun_clip.volumex(0.35)
+    final_audio = CompositeAudioClip([voice_audio, dhun_clip.set_duration(total_dur)])
+    video = video.set_audio(final_audio)
     out = f"reel_{city.replace(' ','_')}.mp4"
     video.write_videofile(out, fps=24, codec="libx264", audio_codec="aac", logger=None)
-    print(f"VIDEO BANI -> {out} SIZE={os.path.getsize(out)} WITH WEATHER SOUND")
+    print(f"VIDEO BANI -> {out} SIZE={os.path.getsize(out)} WITH VOICE + DHUN")
     return out
 
 def check_status(video_id, token):
@@ -173,20 +231,17 @@ def post_reel(page_id, token, video_path, caption):
         r1 = requests.post(url, data={"upload_phase": "start", "access_token": token})
         print("REEL START ->", r1.text[:1000])
         j1 = r1.json()
-        vid = j1.get("video_id")
-        up = j1.get("upload_url")
+        vid = j1.get("video_id"); up = j1.get("upload_url")
         if not vid or not up:
             print("REEL START FAIL - PAGE_ID YA TOKEN GALAT HAI")
             return {}
-        with open(video_path, 'rb') as f:
-            data = f.read()
+        with open(video_path, 'rb') as f: data = f.read()
         print(f"UPLOAD KAR RAHE HAIN - SIZE={len(data)} VIDEO_ID={vid}")
         headers = {"Authorization": f"OAuth {token}", "file_size": str(len(data)), "offset": "0"}
         r2 = requests.post(up, data=data, headers=headers)
         print("REEL UPLOAD ->", r2.status_code, r2.text[:1000])
         if r2.status_code != 200 and r2.status_code != 201:
-            print("UPLOAD FAIL")
-            return {}
+            print("UPLOAD FAIL"); return {}
         r3 = requests.post(url, data={"upload_phase": "finish", "video_id": vid, "description": caption, "video_state": "PUBLISHED", "access_token": token})
         print("REEL FINISH ->", r3.text[:1000])
         j3 = r3.json()
@@ -194,48 +249,33 @@ def post_reel(page_id, token, video_path, caption):
             print("REEL HO GAYI - AB STATUS CHECK KAR RAHE HAIN")
             check_status(vid, token)
             return j3
-        print("FINISH FAIL")
-        return j3
+        print("FINISH FAIL"); return j3
     except Exception as e:
-        print("Reel error:", e)
-        return {}
+        print("Reel error:", e); return {}
 
 def caption(city, country, days, date_str):
     t = days[0]
-    lines = "\n".join([f"{dn(d)} {df(d)}: {mn} - {mx} C | {c} | Rain {rain}%" for d,mx,mn,rain,c in days])
+    lines = "\n".join([f"{dn_short(d)} {df(d)}: {mn} - {mx} C | {c} | Rain {rain}%" for d,mx,mn,rain,c in days])
     return f"{city} - {country} Weather | {date_str} + NEXT 7 DAYS | 6 AM Local Update\n\nToday: {t[1]}C Max / {t[2]}C Min - {t[4]}\nRain Chance: {t[3]}%\n\n7-Day Forecast:\n{lines}\n\nGood Morning {city}! Comment your city >> Follow for daily weather! Sound On! \n#Weather #{city.replace(' ','')} #WorldWeatherDailyUpdate #Mausam #WeatherToday #GoodMorning"
 
 if __name__ == "__main__":
-    pid = os.getenv("PAGE_ID")
-    tok = os.getenv("PAGE_ACCESS_TOKEN")
-    only = os.getenv("COUNTRY", "").strip()
-    now = datetime.now(timezone.utc)
-    due = []
+    pid = os.getenv("PAGE_ID"); tok = os.getenv("PAGE_ACCESS_TOKEN"); only = os.getenv("COUNTRY", "").strip()
+    now = datetime.now(timezone.utc); due = []
     for c in CITIES:
         if only:
-            if c[0].lower()==only.lower() or c[1].lower()==only.lower():
-                due.append(c)
-        elif c[0]=="Delhi" and now.hour==0 and 25<=now.minute<=45:
-            due.append(c)
-        elif not only and c[5]==now.hour:
-            due.append(c)
+            if c[0].lower()==only.lower() or c[1].lower()==only.lower(): due.append(c)
+        elif c[0]=="Delhi" and now.hour==0 and 25<=now.minute<=45: due.append(c)
+        elif not only and c[5]==now.hour: due.append(c)
     print(f"DUE: {[x[0] for x in due]} UTC {now.strftime('%H:%M')} COUNTRY_INPUT={only} PAGE_ID_USED={pid}")
     if not due:
-        print("Abhi kisi ka 6 AM nahi hai")
-        exit(0)
+        print("Abhi kisi ka 6 AM nahi hai"); exit(0)
     for city, country, lat, lon, off, uh in due:
         ds = (now + timedelta(hours=off)).strftime("%d %b %Y")
         print(f"=== REEL {city} ===")
         days = get_weather(lat, lon)
-        if not days:
-            print("Weather nahi mili, skip")
-            continue
+        if not days: print("Weather nahi mili, skip"); continue
         cap = caption(city, country, days, ds)
-        try:
-            v = make_video(city, country, days, ds)
-        except Exception as e:
-            print("VIDEO BANANE ME ERROR:", e)
-            continue
-        post_reel(pid, tok, v, cap)
-        time.sleep(5)
+        try: v = make_video(city, country, days, ds)
+        except Exception as e: print("VIDEO BANANE ME ERROR:", e); continue
+        post_reel(pid, tok, v, cap); time.sleep(5)
     print("REEL DONE")
