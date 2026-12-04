@@ -1,7 +1,8 @@
-# FINAL REEL - DRAFT FIX - video_state PUBLISHED
-import os, requests, time
+# FINAL - ALL ERRORS FIX - PAGE_ID 1538502566002819
+import os, requests, time, random
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont
+import numpy as np
 
 CITIES = [
     ("Karachi", "Pakistan", 24.86, 67.00, 5.0, 1),
@@ -41,13 +42,17 @@ def font(s, b=True):
         return ImageFont.load_default()
 
 def get_weather(lat, lon):
-    url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weathercode&forecast_days=7&timezone=auto"
-    d = requests.get(url, timeout=15).json()['daily']
-    out = []
-    for i in range(7):
-        rain = int(d['precipitation_probability_max'][i] or 0)
-        out.append((d['time'][i], int(round(d['temperature_2m_max'][i])), int(round(d['temperature_2m_min'][i])), rain, cond(d['weathercode'][i], rain)))
-    return out
+    try:
+        url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weathercode&forecast_days=7&timezone=auto"
+        d = requests.get(url, timeout=20).json()['daily']
+        out = []
+        for i in range(7):
+            rain = int(d['precipitation_probability_max'][i] or 0)
+            out.append((d['time'][i], int(round(d['temperature_2m_max'][i])), int(round(d['temperature_2m_min'][i])), rain, cond(d['weathercode'][i], rain)))
+        return out
+    except Exception as e:
+        print("Weather API error:", e)
+        return []
 
 def dn(s):
     try: return datetime.strptime(s, "%Y-%m-%d").strftime("%a")
@@ -66,9 +71,35 @@ def bg(w, h, top, bot):
         dr.line([(0, y), (w, y)], fill=(r, g, b))
     return img
 
+def make_weather_sound(condition, duration=3.0, fps=44100):
+    n = int(duration * fps)
+    t = np.linspace(0, duration, n)
+    wind = np.random.randn(n) * 0.05
+    for i in range(1, n):
+        wind[i] = wind[i]*0.1 + wind[i-1]*0.9
+    if condition in ["Sunny", "Partly Cloudy"]:
+        sig = wind * 0.5
+        for _ in range(8):
+            start = random.randint(0, n - 4000)
+            freq = random.randint(2000, 3500)
+            length = random.randint(1500, 3500)
+            chirp_t = np.linspace(0, length/fps, length)
+            chirp = np.sin(2*np.pi*freq*chirp_t) * np.exp(-chirp_t*8) * 0.25
+            sig[start:start+length] += chirp
+        return np.clip(sig, -0.9, 0.9)
+    elif condition == "Rainy":
+        rain = np.random.randn(n) * 0.35
+        return np.clip(rain*0.6 + wind*0.3, -0.9, 0.9)
+    elif condition == "Thunderstorm":
+        rain = np.random.randn(n) * 0.3
+        thunder = np.sin(2*np.pi*45*t) * np.exp(-t*1.2) * 0.6
+        thunder += np.sin(2*np.pi*60*t) * np.exp(-((t-1.5)**2)*2) * 0.4
+        return np.clip(rain*0.5 + thunder*0.6 + wind*0.2, -0.9, 0.9)
+    else:
+        return np.clip(wind*0.7, -0.9, 0.9)
+
 def make_video(city, country, days, date_str):
-    from moviepy.editor import ImageClip, concatenate_videoclips, AudioClip
-    import numpy as np
+    from moviepy.editor import ImageClip, concatenate_videoclips, AudioClip, concatenate_audioclips
     frames = []
     for idx, (date, mx, mn, rain, c) in enumerate(days):
         img = bg(1080, 1920, (10,35,85), (4,15,40))
@@ -85,23 +116,34 @@ def make_video(city, country, days, date_str):
         dr.text((520,790), f"Min: {mn} C", fill=(80,80,80), font=font(40, False))
         dr.text((520,860), f"Max: {mx} C", fill=(80,80,80), font=font(40, False))
         dr.text((520,930), f"Rain: {rain}%", fill=(0,120,255), font=font(40, True))
+        sound_txt = "Birds" if c in ["Sunny","Partly Cloudy"] else "Rain" if c=="Rainy" else "Thunder" if c=="Thunderstorm" else "Wind"
+        dr.text((70,1350), f"Sound: {sound_txt} - Sound On!", fill=(255,255,255), font=font(32, True))
         for d in range(7):
             x = 70 + d*95
             col = (255,200,0) if d==idx else (80,110,160)
-            dr.ellipse([x,1350,x+55,1405], fill=col)
-        dr.text((70,1480), "Follow For Daily Weather", fill=(255,255,255), font=font(42, True))
-        dr.text((70,1540), "Comment Your City >>", fill=(255,200,0), font=font(42, True))
+            dr.ellipse([x,1430,x+55,1485], fill=col)
+        dr.text((70,1560), "Follow For Daily Weather", fill=(255,255,255), font=font(42, True))
+        dr.text((70,1620), "Comment Your City >>", fill=(255,200,0), font=font(42, True))
         dr.text((70,1780), f"World Weather Daily Update  |  {date_str}", fill=(180,210,255), font=font(28, False))
         fn = f"frame_{idx}.jpg"
         img.save(fn, quality=92)
         frames.append(fn)
     clips = [ImageClip(f).set_duration(3) for f in frames]
     video = concatenate_videoclips(clips, method="compose")
-    silent = AudioClip(lambda t: np.zeros((1,)), duration=video.duration, fps=44100)
-    video = video.set_audio(silent)
+    audio_clips = []
+    for (date, mx, mn, rain, c) in days:
+        snd = make_weather_sound(c, duration=3.0)
+        def make_func(s=snd, fps=44100):
+            def f(tt):
+                idx = np.clip((tt*fps).astype(int), 0, len(s)-1)
+                return s[idx][:, None]
+            return f
+        audio_clips.append(AudioClip(make_func(), duration=3.0, fps=44100))
+    full_audio = concatenate_audioclips(audio_clips)
+    video = video.set_audio(full_audio)
     out = f"reel_{city.replace(' ','_')}.mp4"
     video.write_videofile(out, fps=24, codec="libx264", audio_codec="aac", logger=None)
-    print(f"VIDEO BANI -> {out} SIZE={os.path.getsize(out)} WITH AUDIO")
+    print(f"VIDEO BANI -> {out} SIZE={os.path.getsize(out)} WITH WEATHER SOUND")
     return out
 
 def check_status(video_id, token):
@@ -137,7 +179,7 @@ def post_reel(page_id, token, video_path, caption):
         vid = j1.get("video_id")
         up = j1.get("upload_url")
         if not vid or not up:
-            print("REEL START FAIL")
+            print("REEL START FAIL - PAGE_ID YA TOKEN GALAT HAI")
             return {}
         with open(video_path, 'rb') as f:
             data = f.read()
@@ -148,7 +190,6 @@ def post_reel(page_id, token, video_path, caption):
         if r2.status_code != 200 and r2.status_code != 201:
             print("UPLOAD FAIL")
             return {}
-        # YAHAN FIX HAI - video_state PUBLISHED - warna DRAFT me jayegi
         r3 = requests.post(url, data={"upload_phase": "finish", "video_id": vid, "description": caption, "video_state": "PUBLISHED", "access_token": token})
         print("REEL FINISH ->", r3.text[:1000])
         j3 = r3.json()
@@ -165,7 +206,7 @@ def post_reel(page_id, token, video_path, caption):
 def caption(city, country, days, date_str):
     t = days[0]
     lines = "\n".join([f"{dn(d)} {df(d)}: {mn} - {mx} C | {c} | Rain {rain}%" for d,mx,mn,rain,c in days])
-    return f"{city} - {country} Weather | {date_str} + NEXT 7 DAYS | 6 AM Local Update\n\nToday: {t[1]}C Max / {t[2]}C Min - {t[4]}\nRain Chance: {t[3]}%\n\n7-Day Forecast:\n{lines}\n\nGood Morning {city}! Comment your city >> Follow for daily weather!\n#Weather #{city.replace(' ','')} #WorldWeatherDailyUpdate #Mausam #WeatherToday #GoodMorning"
+    return f"{city} - {country} Weather | {date_str} + NEXT 7 DAYS | 6 AM Local Update\n\nToday: {t[1]}C Max / {t[2]}C Min - {t[4]}\nRain Chance: {t[3]}%\n\n7-Day Forecast:\n{lines}\n\nGood Morning {city}! Comment your city >> Follow for daily weather! Sound On! \n#Weather #{city.replace(' ','')} #WorldWeatherDailyUpdate #Mausam #WeatherToday #GoodMorning"
 
 if __name__ == "__main__":
     pid = os.getenv("PAGE_ID")
@@ -189,6 +230,9 @@ if __name__ == "__main__":
         ds = (now + timedelta(hours=off)).strftime("%d %b %Y")
         print(f"=== REEL {city} ===")
         days = get_weather(lat, lon)
+        if not days:
+            print("Weather nahi mili, skip")
+            continue
         cap = caption(city, country, days, ds)
         try:
             v = make_video(city, country, days, ds)
