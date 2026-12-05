@@ -1,9 +1,9 @@
-# V15 REEL - FINAL - Sab check kiya hua
+# V17 REEL - FINAL RECHECKED - 1 Job Sab Countries
 import os, requests, time, io, sys, traceback, random
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
 import numpy as np
-print("=== V15 REEL START ===")
+print("=== V17 REEL START ===")
 CITIES = [
     ("Karachi", "Pakistan", 24.86, 67.00, 5.0, 1),
     ("Delhi", "India", 28.61, 77.20, 5.5, 0),
@@ -22,13 +22,13 @@ CITIES = [
     ("Kuala Lumpur", "Malaysia", 3.13, 101.68, 8.0, 22),
 ]
 PHOTOS = {
-    "Sunny": ["https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1502139214982-d0ad755818d8?w=1080&q=80&auto=format&fit=crop"],
-    "Partly Cloudy": ["https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1501630834273-4b5604d2ee31?w=1080&q=80&auto=format&fit=crop"],
-    "Cloudy": ["https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1478860409698-8707f313ee8b?w=1080&q=80&auto=format&fit=crop"],
-    "Rainy": ["https://images.unsplash.com/photo-1428592953211-077101b2021b?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1519692933481-e162a57d6721?w=1080&q=80&auto=format&fit=crop"],
-    "Thunderstorm": ["https://images.unsplash.com/photo-1605727216801-e27ce1d0cc28?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=80&auto=format&fit=crop"],
-    "Snowy": ["https://images.unsplash.com/photo-1416431168657-a6d8f5c4f4e2?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1517299321609-52687d1bc55a?w=1080&q=80&auto=format&fit=crop"],
-    "Foggy": ["https://images.unsplash.com/photo-1483664852095-d6cc6870702d?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1478860409698-8707f313ee8b?w=1080&q=80&auto=format&fit=crop"],
+    "Sunny": ["https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1502139214982-d0ad755818d8?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1507537297725-6d42b61f4c0e?w=1080&q=85&auto=format&fit=crop"],
+    "Partly Cloudy": ["https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1501630834273-4b5604d2ee31?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1504609813442-a8924e83f76e?w=1080&q=85&auto=format&fit=crop"],
+    "Cloudy": ["https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1478860409698-8707f313ee8b?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1501630834273-4b5604d2ee31?w=1080&q=85&auto=format&fit=crop"],
+    "Rainy": ["https://images.unsplash.com/photo-1428592953211-077101b2021b?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1519692933481-e162a57d6721?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1428592953211-077101b2021b?w=1080&q=85&auto=format&fit=crop"],
+    "Thunderstorm": ["https://images.unsplash.com/photo-1605727216801-e27ce1d0cc28?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1428592953211-077101b2021b?w=1080&q=85&auto=format&fit=crop"],
+    "Snowy": ["https://images.unsplash.com/photo-1416431168657-a6d8f5c4f4e2?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1517299321609-52687d1bc55a?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1483664852095-d6cc6870702d?w=1080&q=85&auto=format&fit=crop"],
+    "Foggy": ["https://images.unsplash.com/photo-1483664852095-d6cc6870702d?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1478860409698-8707f313ee8b?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=85&auto=format&fit=crop"],
 }
 def cond(code, rain):
     try:
@@ -126,10 +126,10 @@ def bg_for_weather(condition):
             try:
                 w, h = img.size; scale = max(W/w, H/h)
                 img = img.resize((int(w*scale), int(h*scale)), Image.LANCZOS)
-                img = img.filter(ImageFilter.GaussianBlur(radius=1.2))
+                img = img.filter(ImageFilter.GaussianBlur(radius=0.8))
                 left = (img.size[0]-W)//2; top_y = (img.size[1]-H)//2
                 img = img.crop((left, top_y, left+W, top_y+H))
-                img = ImageEnhance.Color(img).enhance(1.15); img = ImageEnhance.Contrast(img).enhance(1.05)
+                img = ImageEnhance.Color(img).enhance(1.20); img = ImageEnhance.Contrast(img).enhance(1.08); img = ImageEnhance.Brightness(img).enhance(1.04)
             except Exception as e:
                 print(f"Photo resize fail: {e}"); img = make_gradient(condition, W, H)
             _photo_cache[condition] = img.copy()
@@ -137,7 +137,7 @@ def bg_for_weather(condition):
         overlay = Image.new('RGBA', (W, H), (0,0,0,0))
         dr_o = ImageDraw.Draw(overlay)
         for y in range(H):
-            alpha = int(40 + (110 * (y / H)))
+            alpha = int(30 + (90 * (y / H)))
             dr_o.line([(0, y), (W, y)], fill=(0, 0, 20, alpha))
         img = Image.alpha_composite(img.convert('RGBA'), overlay).convert('RGB')
     except Exception as e: print(f"Overlay fail: {e}")
@@ -153,7 +153,7 @@ def make_dhun(duration=25.0, fps=44100):
         for ch in prog:
             if idx + chord_len >= n: break
             notes = chords[ch]; tt = np.linspace(0, 2.6, chord_len)
-            env_pad = np.sin(np.pi * tt / 2.6) ** 1.2 * 0.018
+            env_pad = np.sin(np.pi * tt / 2.6) ** 1.2 * 0.014
             for f in notes: sig[idx:idx+chord_len] += np.sin(2*np.pi*f*tt) * env_pad
             arp_len = int(0.65 * fps)
             for a in range(4):
@@ -161,11 +161,11 @@ def make_dhun(duration=25.0, fps=44100):
                 if s + arp_len >= n: break
                 f = notes[a % len(notes)] * 2; t2 = np.linspace(0, 0.65, arp_len)
                 env2 = np.exp(-t2*2.5) * (1 - np.exp(-t2*30))
-                sig[s:s+arp_len] += np.sin(2*np.pi*f*t2) * env2 * 0.05
-                sig[s:s+arp_len] += np.sin(2*np.pi*f*2*t2) * env2 * 0.008
+                sig[s:s+arp_len] += np.sin(2*np.pi*f*t2) * env2 * 0.04
+                sig[s:s+arp_len] += np.sin(2*np.pi*f*2*t2) * env2 * 0.006
             idx += chord_len
         echo = np.zeros_like(sig)
-        if len(sig) > 8000: echo[8000:] = sig[:-8000] * 0.12
+        if len(sig) > 8000: echo[8000:] = sig[:-8000] * 0.10
         sig = sig + echo; fade = int(1.2 * fps)
         if len(sig) > fade*2:
             sig[:fade] *= np.linspace(0, 1, fade); sig[-fade:] *= np.linspace(1, 0, fade)
@@ -198,13 +198,13 @@ def make_video(city, country, days, date_str):
         except Exception as e:
             print(f"BG fail {e}"); img = make_gradient(c); dr = ImageDraw.Draw(img, 'RGBA')
         try:
-            dr.rectangle([0,0,1080,110], fill=(0,0,0,70))
+            dr.rectangle([0,0,1080,110], fill=(0,0,0,65))
             dr.text((60,32), "WORLD WEATHER DAILY UPDATE", fill=(255,255,255), font=font(30, True))
             dr.text((780,32), date_str, fill=(255,200,0), font=font(28, True))
-            dr.rounded_rectangle([60,170,620,230], radius=30, fill=(0,0,0,60))
+            dr.rounded_rectangle([60,170,620,230], radius=30, fill=(0,0,0,55))
             dr.text((90,182), "TODAY + 7 DAYS  •  6 AM LOCAL", fill=(255,255,255), font=font(26, True))
-            dr.rounded_rectangle([50,920,1030,1380], radius=36, fill=(0,0,0,50))
-            dr.rounded_rectangle([50,900,1030,1360], radius=36, fill=(255,255,255,250))
+            dr.rounded_rectangle([50,920,1030,1380], radius=36, fill=(0,0,0,45))
+            dr.rounded_rectangle([50,900,1030,1360], radius=36, fill=(255,255,255,255))
             dr.text((110,940), city.upper(), fill=(15,25,55), font=font(70, True))
             dr.text((110,1020), f"{country}  •  {dn_short(date)}  •  {df(date)}", fill=(110,110,110), font=font(30, False))
             dr.text((110,1100), f"{mx}°", fill=(15,25,55), font=font(140, True))
@@ -226,7 +226,7 @@ def make_video(city, country, days, date_str):
         except Exception as e:
             print(f"Draw fail frame {idx}: {e}"); traceback.print_exc()
         fn = f"frame_{idx}.jpg"
-        try: img.convert('RGB').save(fn, quality=92)
+        try: img.convert('RGB').save(fn, quality=95)
         except Exception as e:
             print(f"Frame save fail: {e}"); continue
         frames.append(fn)
@@ -252,7 +252,7 @@ def make_video(city, country, days, date_str):
     if total_dur is None or total_dur <= 0: total_dur = len(frames)*3.0
     print(f"TOTAL DURATION = {total_dur} sec")
     dhun_sig = make_dhun(duration=total_dur, fps=44100)
-    dhun_clip = AudioArrayClip(dhun_sig.reshape(-1, 1), fps=44100); dhun_clip = dhun_clip.volumex(0.35)
+    dhun_clip = AudioArrayClip(dhun_sig.reshape(-1, 1), fps=44100); dhun_clip = dhun_clip.volumex(0.28)
     final_audio = CompositeAudioClip([voice_audio, dhun_clip.set_duration(total_dur)])
     video = video.set_audio(final_audio)
     out = f"reel_{city.replace(' ','_')}.mp4"
@@ -317,11 +317,13 @@ if __name__ == "__main__":
         for c in CITIES:
             if only:
                 if c[0].lower()==only.lower() or c[1].lower()==only.lower(): due.append(c)
-            elif c[0]=="Delhi" and now.hour==0 and 25<=now.minute<=45: due.append(c)
-            elif not only and c[5]==now.hour: due.append(c)
+            else:
+                local = now + timedelta(hours=c[4])
+                if local.hour == 6 and 0 <= local.minute < 30:
+                    due.append(c)
         print(f"DUE: {[x[0] for x in due]} UTC {now.strftime('%H:%M')}")
         if not due:
-            print("Abhi kisi ka 6 AM nahi - manual me COUNTRY likho"); sys.exit(0)
+            print("Abhi kisi ka 6 AM nahi - auto wait"); sys.exit(0)
         for city, country, lat, lon, off, uh in due:
             ds = (now + timedelta(hours=off)).strftime("%d %b %Y")
             print(f"=== REEL {city} ===")
