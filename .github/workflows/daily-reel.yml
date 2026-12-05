@@ -1,38 +1,26 @@
-name: Daily REEL Only - CRON AUTO
+name: Daily REEL Only
 on:
-  schedule:
-    # Sydney 6 AM = 19:00 UTC
-    - cron: '0 19 * * *'
-    # Kuala Lumpur 6 AM = 22:00 UTC
-    - cron: '0 22 * * *'
-    # Delhi 6 AM = 00:30 UTC
-    - cron: '30 0 * * *'
-    # Karachi 6 AM = 01:00 UTC
-    - cron: '0 1 * * *'
-    # Dubai / Muscat 6 AM = 02:00 UTC
-    - cron: '0 2 * * *'
-    # Riyadh / Doha / Kuwait / Istanbul 6 AM = 03:00 UTC
-    - cron: '0 3 * * *'
-    # Paris / Berlin 6 AM = 05:00 UTC
-    - cron: '0 5 * * *'
-    # London 6 AM = 06:00 UTC
-    - cron: '0 6 * * *'
-    # New York / Toronto 6 AM = 11:00 UTC
-    - cron: '0 11 * * *'
+  workflow_dispatch:
+    inputs:
+      country:
+        description: 'City'
+        required: false
+        default: ''
+        type: string
 jobs:
   reel:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+            - uses: actions/checkout@v4
+            - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install
+            - name: Install
         run: |
           pip install requests==2.32.3 Pillow==10.4.0 moviepy==1.0.3 gtts==2.5.1 numpy==1.26.4
-      - name: Run Reel - CRON AUTO
+            - name: Run Reel
         env:
           PAGE_ID: ${{ secrets.PAGE_ID }}
           PAGE_ACCESS_TOKEN: ${{ secrets.PAGE_ACCESS_TOKEN }}
-          COUNTRY: ''
+          COUNTRY: ${{ inputs.country }}
         run: python weather_reel.py
