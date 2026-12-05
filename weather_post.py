@@ -1,8 +1,8 @@
-# V15 POST - FINAL - Sab check kiya hua
+# V17 POST - FINAL RECHECKED - 1 Job Sab Countries
 import os, requests, io, sys, traceback, time, random
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
-print("=== V15 POST START ===")
+print("=== V17 POST START ===")
 CITIES = [
     ("Karachi", "Pakistan", 24.86, 67.00, 5.0, 1),
     ("Delhi", "India", 28.61, 77.20, 5.5, 0),
@@ -21,13 +21,13 @@ CITIES = [
     ("Kuala Lumpur", "Malaysia", 3.13, 101.68, 8.0, 22),
 ]
 PHOTOS = {
-    "Sunny": ["https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1502139214982-d0ad755818d8?w=1080&q=80&auto=format&fit=crop"],
-    "Partly Cloudy": ["https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1501630834273-4b5604d2ee31?w=1080&q=80&auto=format&fit=crop"],
-    "Cloudy": ["https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1478860409698-8707f313ee8b?w=1080&q=80&auto=format&fit=crop"],
-    "Rainy": ["https://images.unsplash.com/photo-1428592953211-077101b2021b?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1519692933481-e162a57d6721?w=1080&q=80&auto=format&fit=crop"],
-    "Thunderstorm": ["https://images.unsplash.com/photo-1605727216801-e27ce1d0cc28?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=80&auto=format&fit=crop"],
-    "Snowy": ["https://images.unsplash.com/photo-1416431168657-a6d8f5c4f4e2?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1517299321609-52687d1bc55a?w=1080&q=80&auto=format&fit=crop"],
-    "Foggy": ["https://images.unsplash.com/photo-1483664852095-d6cc6870702d?w=1080&q=80&auto=format&fit=crop", "https://images.unsplash.com/photo-1478860409698-8707f313ee8b?w=1080&q=80&auto=format&fit=crop"],
+    "Sunny": ["https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1502139214982-d0ad755818d8?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1507537297725-6d42b61f4c0e?w=1080&q=85&auto=format&fit=crop"],
+    "Partly Cloudy": ["https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1501630834273-4b5604d2ee31?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1504609813442-a8924e83f76e?w=1080&q=85&auto=format&fit=crop"],
+    "Cloudy": ["https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1478860409698-8707f313ee8b?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1501630834273-4b5604d2ee31?w=1080&q=85&auto=format&fit=crop"],
+    "Rainy": ["https://images.unsplash.com/photo-1428592953211-077101b2021b?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1519692933481-e162a57d6721?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1428592953211-077101b2021b?w=1080&q=85&auto=format&fit=crop"],
+    "Thunderstorm": ["https://images.unsplash.com/photo-1605727216801-e27ce1d0cc28?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1428592953211-077101b2021b?w=1080&q=85&auto=format&fit=crop"],
+    "Snowy": ["https://images.unsplash.com/photo-1416431168657-a6d8f5c4f4e2?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1517299321609-52687d1bc55a?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1483664852095-d6cc6870702d?w=1080&q=85&auto=format&fit=crop"],
+    "Foggy": ["https://images.unsplash.com/photo-1483664852095-d6cc6870702d?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1478860409698-8707f313ee8b?w=1080&q=85&auto=format&fit=crop", "https://images.unsplash.com/photo-1534088568595-a066f410bcda?w=1080&q=85&auto=format&fit=crop"],
 }
 WEATHER_COLOR = {"Sunny": (255, 170, 0), "Partly Cloudy": (255, 180, 0), "Cloudy": (100, 130, 160), "Rainy": (0, 130, 255), "Thunderstorm": (80, 60, 140), "Snowy": (0, 160, 220), "Foggy": (130, 140, 150)}
 def cond(code, rain):
@@ -116,10 +116,10 @@ def bg_photo(condition):
         try:
             w, h = img.size; scale = max(W/w, H/h)
             img = img.resize((int(w*scale), int(h*scale)), Image.LANCZOS)
-            img = img.filter(ImageFilter.GaussianBlur(radius=1.0))
+            img = img.filter(ImageFilter.GaussianBlur(radius=0.6))
             left = (img.size[0]-W)//2; top_y = (img.size[1]-H)//2
             img = img.crop((left, top_y, left+W, top_y+H))
-            img = ImageEnhance.Color(img).enhance(1.12); img = ImageEnhance.Contrast(img).enhance(1.04)
+            img = ImageEnhance.Color(img).enhance(1.20); img = ImageEnhance.Contrast(img).enhance(1.08); img = ImageEnhance.Brightness(img).enhance(1.05)
         except Exception as e:
             print(f"Photo resize fail: {e}"); img = make_gradient(condition, W, H)
         _photo_cache[condition] = img.copy()
@@ -131,36 +131,36 @@ def make_post(city, country, days, date_str):
     overlay = Image.new('RGBA', (W, H), (255,255,255,0))
     dr_o = ImageDraw.Draw(overlay)
     for y in range(H):
-        alpha = int(10 + (60 * (y / H)))
+        alpha = int(8 + (45 * (y / H)))
         dr_o.line([(0,y),(W,y)], fill=(255,255,255,alpha))
     bg = Image.alpha_composite(bg.convert('RGBA'), overlay).convert('RGB')
     dr = ImageDraw.Draw(bg, 'RGBA')
-    dr.rounded_rectangle([0,0,1080,92], radius=0, fill=(255,255,255,255))
-    dr.text((40,28), "WORLD WEATHER  •  DAILY UPDATE", fill=(15,25,55), font=font(30, True))
-    dr.text((820,30), date_str.upper(), fill=(0,110,255), font=font(26, True))
-    dr.line([(0,92),(1080,92)], fill=(230,235,245), width=2)
-    dr.rounded_rectangle([36,116,1044,560], radius=32, fill=(0,0,0,40))
-    dr.rounded_rectangle([30,110,1038,554], radius=32, fill=(255,255,255,255))
-    dr.text((70,140), city.upper(), fill=(15,25,55), font=font(62, True))
-    dr.text((70,210), f"{country}  •  {df(t_date)}  •  6 AM Local", fill=(110,120,135), font=font(28, False))
+    dr.rounded_rectangle([0,0,1080,88], radius=0, fill=(255,255,255,255))
+    dr.text((40,26), "WORLD WEATHER  •  DAILY UPDATE", fill=(15,25,55), font=font(30, True))
+    dr.text((820,28), date_str.upper(), fill=(0,110,255), font=font(26, True))
+    dr.line([(0,88),(1080,88)], fill=(230,235,245), width=2)
+    dr.rounded_rectangle([36,112,1044,556], radius=32, fill=(0,0,0,35))
+    dr.rounded_rectangle([30,106,1038,550], radius=32, fill=(255,255,255,255))
+    dr.text((70,136), city.upper(), fill=(15,25,55), font=font(64, True))
+    dr.text((70,208), f"{country}  •  {df(t_date)}  •  6 AM Local", fill=(110,120,135), font=font(28, False))
     col = WEATHER_COLOR.get(t_c, (0,130,255))
-    dr.ellipse([850,145,890,185], fill=col)
-    dr.text((700,195), t_c, fill=(15,25,55), font=font(34, True))
-    dr.text((70,260), f"{t_mx}°", fill=(15,25,55), font=font(170, True))
-    dr.text((360,300), "C", fill=(110,120,135), font=font(60, True))
-    dr.text((360,380), f"Min {t_mn}°  •  Max {t_mx}°", fill=(90,100,115), font=font(30, False))
-    dr.rounded_rectangle([70,470,970,492], radius=11, fill=(235,240,248,255))
+    dr.ellipse([852,142,892,182], fill=col)
+    dr.text((700,192), t_c, fill=(15,25,55), font=font(34, True))
+    dr.text((70,252), f"{t_mx}°", fill=(15,25,55), font=font(190, True))
+    dr.text((380,300), "C", fill=(110,120,135), font=font(64, True))
+    dr.text((380,385), f"Min {t_mn}°  •  Max {t_mx}°", fill=(90,100,115), font=font(30, False))
+    dr.rounded_rectangle([70,468,970,490], radius=11, fill=(235,240,248,255))
     fill_w = int(900 * max(0, min(100, t_rain)) / 100)
-    if fill_w > 10: dr.rounded_rectangle([70,470,70+fill_w,492], radius=11, fill=(0,130,255,255))
-    dr.text((70,505), f"Rain Chance  {t_rain}%", fill=(0,100,220), font=font(28, True))
-    dr.text((650,505), f"Tip: {tip_for(t_c, t_rain)}", fill=(90,100,115), font=font(26, False))
-    y0 = 580
-    dr.rounded_rectangle([30,y0,1038,1010], radius=28, fill=(255,255,255,255))
-    dr.text((70,y0+18), "NEXT 7 DAYS", fill=(15,25,55), font=font(28, True))
-    dr.text((820,y0+18), "RAIN", fill=(110,120,135), font=font(26, True))
-    dr.line([(70,y0+60),(998,y0+60)], fill=(235,240,248), width=2)
+    if fill_w > 10: dr.rounded_rectangle([70,468,70+fill_w,490], radius=11, fill=(0,130,255,255))
+    dr.text((70,502), f"Rain Chance  {t_rain}%", fill=(0,100,220), font=font(28, True))
+    dr.text((640,502), f"Tip: {tip_for(t_c, t_rain)}", fill=(90,100,115), font=font(26, False))
+    y0 = 576
+    dr.rounded_rectangle([30,y0,1038,1012], radius=28, fill=(255,255,255,255))
+    dr.text((70,y0+16), "NEXT 7 DAYS", fill=(15,25,55), font=font(28, True))
+    dr.text((820,y0+16), "RAIN", fill=(110,120,135), font=font(26, True))
+    dr.line([(70,y0+58),(998,y0+58)], fill=(235,240,248), width=2)
     for i, (d_date, d_mx, d_mn, d_rain, d_c) in enumerate(days):
-        y = y0 + 70 + i*52
+        y = y0 + 68 + i*52
         if i == 0: dr.rounded_rectangle([50,y-6,1018,y+44], radius=14, fill=(255,200,0,255))
         dr.text((70,y), f"{dn_short(d_date)}  {df(d_date)}", fill=(15,25,55), font=font(28, True))
         c2 = WEATHER_COLOR.get(d_c, (0,130,255))
@@ -169,10 +169,10 @@ def make_post(city, country, days, date_str):
         dr.text((700,y), f"{d_mn} - {d_mx}° C", fill=(15,25,55), font=font(28, True))
         dr.text((880,y), f"Rain {d_rain}%", fill=(0,100,220) if d_rain>20 else (110,120,135), font=font(28, True))
         if i < 6: dr.line([(70,y+44),(998,y+44)], fill=(240,244,250), width=1)
-    dr.rounded_rectangle([30,1025,1038,1065], radius=20, fill=(15,25,55,255))
-    dr.text((70,1035), "Follow For Daily Weather   •   Comment Your City  >>", fill=(255,255,255), font=font(26, True))
+    dr.rounded_rectangle([30,1024,1038,1066], radius=20, fill=(15,25,55,255))
+    dr.text((70,1034), "Follow For Daily Weather   •   Comment Your City  >>", fill=(255,255,255), font=font(26, True))
     out = f"post_{city.replace(' ','_')}.jpg"
-    bg.convert('RGB').save(out, quality=93)
+    bg.convert('RGB').save(out, quality=95)
     print(f"POST OK -> {out} SIZE={os.path.getsize(out)}")
     return out
 def post_photo(page_id, token, photo_path, caption):
@@ -204,11 +204,13 @@ if __name__ == "__main__":
         for c in CITIES:
             if only:
                 if c[0].lower()==only.lower() or c[1].lower()==only.lower(): due.append(c)
-            elif c[0]=="Delhi" and now.hour==0 and 25<=now.minute<=45: due.append(c)
-            elif not only and c[5]==now.hour: due.append(c)
+            else:
+                local = now + timedelta(hours=c[4])
+                if local.hour == 6 and 0 <= local.minute < 30:
+                    due.append(c)
         print(f"DUE: {[x[0] for x in due]} UTC {now.strftime('%H:%M')}")
         if not due:
-            print("Abhi kisi ka 6 AM nahi - manual me COUNTRY likho"); sys.exit(0)
+            print("Abhi kisi ka 6 AM nahi - auto wait"); sys.exit(0)
         for city, country, lat, lon, off, uh in due:
             ds = (now + timedelta(hours=off)).strftime("%d %b %Y")
             print(f"=== POST {city} ===")
