@@ -1,12 +1,14 @@
-name: Daily ALL - 1 Job Sab Countries
+name: Daily All Auto
+
 on:
   workflow_dispatch:
     inputs:
       country:
-        description: 'Khaali chhodo - auto hai'
+        description: 'City'
         required: false
         default: ''
         type: string
+
 jobs:
   all:
     runs-on: ubuntu-latest
@@ -18,12 +20,17 @@ jobs:
       - name: Install
         run: |
           pip install requests==2.32.3 Pillow==10.4.0 moviepy==1.0.3 gtts==2.5.1 numpy==1.26.4
-      - name: Run POST + REEL Auto
+      - name: Run Post First
         env:
           PAGE_ID: ${{ secrets.PAGE_ID }}
           PAGE_ACCESS_TOKEN: ${{ secrets.PAGE_ACCESS_TOKEN }}
           COUNTRY: ${{ inputs.country }}
-        run: |
-          python weather_post.py
-          sleep 5
-          python weather_reel.py
+        run: python weather_post.py
+      - name: Wait 10 seconds
+        run: sleep 10
+      - name: Run Reel Second
+        env:
+          PAGE_ID: ${{ secrets.PAGE_ID }}
+          PAGE_ACCESS_TOKEN: ${{ secrets.PAGE_ACCESS_TOKEN }}
+          COUNTRY: ${{ inputs.country }}
+        run: python weather_reel.py
