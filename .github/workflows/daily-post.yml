@@ -1,4 +1,5 @@
-name: Daily POST Only
+name: Daily Post
+
 on:
   workflow_dispatch:
     inputs:
@@ -7,18 +8,19 @@ on:
         required: false
         default: ''
         type: string
+
 jobs:
   post:
     runs-on: ubuntu-latest
     steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-            - name: Install
+      - name: Install
         run: |
-          pip install requests==2.32.3 Pillow==10.4.0 numpy==1.26.4
-            - name: Run Post
+          pip install requests==2.32.3 Pillow==10.4.0
+      - name: Run Post
         env:
           PAGE_ID: ${{ secrets.PAGE_ID }}
           PAGE_ACCESS_TOKEN: ${{ secrets.PAGE_ACCESS_TOKEN }}
