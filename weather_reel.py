@@ -1,8 +1,8 @@
-# V20 REEL - FINAL - Voice Slow + Pause Fix - Full Code
+# V21 REEL - FINAL - Ellipse Fix + Slow Voice + Pause - Full Code
 import os, requests, io, sys, traceback, time, random, subprocess, json
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
-print("=== V20 REEL START - Slow Voice + Pause ===")
+print("=== V21 REEL START - Ellipse Fix + Slow Voice ===")
 CITIES = [
     ("Karachi", "Pakistan", 24.86, 67.00, 5.0, 1),
     ("Delhi", "India", 28.61, 77.20, 5.5, 0),
@@ -166,7 +166,8 @@ def make_reel_frame(city, country, days, date_str):
         if i == 0: dr.rounded_rectangle([50,y-8,1018,y+58], radius=16, fill=(255,200,0,255))
         dr.text((70,y), f"{dn_short(d_date)}  {df(d_date)}", fill=(15,25,55), font=font(30, True))
         c2 = WEATHER_COLOR.get(d_c, (0,130,255))
-        dr.ellipse([430,y+10,452,32], fill=c2)
+        # FIXED - pehle yahan [430,y+10,452,32] tha jo galat tha, ab y+32 hai
+        dr.ellipse([430,y+10,452,y+32], fill=c2)
         dr.text((465,y), d_c, fill=(60,70,85), font=font(30, False))
         dr.text((700,y), f"{d_mn} - {d_mx}° C", fill=(15,25,55), font=font(30, True))
         dr.text((880,y), f"Rain {d_rain}%", fill=(0,100,220) if d_rain>20 else (110,120,135), font=font(30, True))
@@ -177,14 +178,12 @@ def make_reel_frame(city, country, days, date_str):
     print(f"REEL FRAME OK -> {out} SIZE={os.path.getsize(out)}")
     return out
 
-# ===== VOICE - SLOW + THEHRAO WALA - YAHAN FIX HAI =====
+# ===== VOICE - SLOW + THEHRAO WALA =====
 def make_voice(city, country, days, date_str):
     try:
         from gtts import gTTS
         from pydub import AudioSegment
-        from pydub.effects import speedup
         t = days[0]
-        # Har line alag alag bolegi, beech me thehrao hoga
         lines = [
             f"Good morning {city}.",
             f"Today is {date_str}.",
@@ -198,24 +197,18 @@ def make_voice(city, country, days, date_str):
         parts = []
         for idx, line in enumerate(lines):
             tmp = f"voice_part_{idx}.mp3"
-            # slow=False pehle jaisa, lekin hum baad me speed slow karenge taake awaz kharab na ho
             gTTS(text=line, lang='en', slow=False).save(tmp)
             seg = AudioSegment.from_mp3(tmp)
-            # Agar line chhoti hai to thora slow karo taake jaldi na bole
-            # 0.92 speed = halki slow, natural lagegi
             try:
                 seg = seg.speedup(playback_speed=0.92)
             except: pass
             parts.append(seg)
-            # Har line ke baad thehrao - 900ms khamoshi
             parts.append(AudioSegment.silent(duration=900))
             try: os.remove(tmp)
             except: pass
-        # Shuru me bhi 600ms thehrao taake video khulte hi awaz na aaye
         full = AudioSegment.silent(duration=600)
         for p in parts:
             full += p
-        # Aakhir me 800ms thehrao
         full += AudioSegment.silent(duration=800)
         out = f"voice_{city.replace(' ','_')}.mp3"
         full.export(out, format="mp3")
@@ -226,10 +219,8 @@ def make_voice(city, country, days, date_str):
 
 def make_music(city, condition):
     try:
-        # Soft pretty tune - agar music file nahi hai to sirf voice use hogi, koi error nahi
         from pydub import AudioSegment
         from pydub.generators import Sine
-        # Halki si soft tune - 15 sec, bahut halki volume
         tone = Sine(440).to_audio_segment(duration=15000).fade_in(1000).fade_out(2000) - 32
         out = f"music_{city.replace(' ','_')}.mp3"
         tone.export(out, format="mp3")
@@ -241,7 +232,6 @@ def make_music(city, condition):
 def make_video(frame_path, voice_path, music_path, city):
     out = f"reel_{city.replace(' ','_')}.mp4"
     try:
-        # Voice ki length ke hisab se video length - kam se kam 15 sec
         dur = 18
         if voice_path and os.path.exists(voice_path):
             try:
@@ -251,7 +241,6 @@ def make_video(frame_path, voice_path, music_path, city):
         print(f"VIDEO BAN RAHA - Duration {dur} sec - Voice ke hisab se")
         if voice_path and os.path.exists(voice_path):
             if music_path and os.path.exists(music_path):
-                # Voice 100%, Music sirf 12% - taake voice saaf sunai de
                 cmd = ["ffmpeg", "-y", "-loop", "1", "-i", frame_path, "-i", voice_path, "-i", music_path, "-filter_complex", "[1:a]volume=1.0[v];[2:a]volume=0.12[m];[v][m]amix=inputs=2:duration=first[a]", "-map", "0:v", "-map", "[a]", "-c:v", "libx264", "-t", str(dur), "-pix_fmt", "yuv420p", "-vf", "scale=1080:1920", "-r", "30", "-c:a", "aac", "-shortest", out]
             else:
                 cmd = ["ffmpeg", "-y", "-loop", "1", "-i", frame_path, "-i", voice_path, "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-t", str(dur), "-pix_fmt", "yuv420p", "-vf", "scale=1080:1920", "-r", "30", "-c:a", "aac", "-shortest", out]
@@ -271,18 +260,15 @@ def upload_reel(page_id, token, video_path, caption_text):
         if not os.path.exists(video_path):
             print("ERROR: Video file nahi mili"); return {}
         print(f"REEL UPLOAD START - File={video_path} Size={os.path.getsize(video_path)}")
-        # Step 1 - Start
         s = requests.post(f"https://graph.facebook.com/v19.0/{page_id}/video_reels", data={"access_token": token}, timeout=60)
         print("REEL START ->", s.text[:1000])
         sj = s.json()
         if "video_id" not in sj:
             print(f"REEL START FAIL: {sj}"); return sj
         vid = sj["video_id"]; up_url = sj["upload_url"]
-        # Step 2 - Upload bytes
         with open(video_path, 'rb') as f:
             u = requests.post(up_url, headers={"Authorization": f"OAuth {token}", "offset": "0", "file_size": str(os.path.getsize(video_path))}, data=f, timeout=300)
         print("REEL UPLOAD ->", u.text[:1000])
-        # Step 3 - Wait + Check
         for i in range(6):
             time.sleep(10)
             chk = requests.get(f"https://graph.facebook.com/v19.0/{vid}?fields=status,video_status&access_token={token}", timeout=30)
@@ -291,7 +277,6 @@ def upload_reel(page_id, token, video_path, caption_text):
             st = cj.get("status", {})
             if isinstance(st, dict) and st.get("video_status") in ["ready", "published"]:
                 break
-        # Step 4 - Publish
         p = requests.post(f"https://graph.facebook.com/v19.0/{page_id}/video_reels", data={"video_id": vid, "upload_phase": "finish", "video_state": "PUBLISHED", "description": caption_text, "access_token": token}, timeout=60)
         print("REEL PUBLISH ->", p.text[:1500])
         pj = p.json()
