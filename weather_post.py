@@ -1,8 +1,8 @@
-# V17 POST - FINAL RECHECKED - 1 Job Sab Countries
+# V19 POST - FINAL - Pic Only - Font Fix Included - No Line Fix Needed
 import os, requests, io, sys, traceback, time, random
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
-print("=== V17 POST START ===")
+print("=== V19 POST START ===")
 CITIES = [
     ("Karachi", "Pakistan", 24.86, 67.00, 5.0, 1),
     ("Delhi", "India", 28.61, 77.20, 5.5, 0),
@@ -52,7 +52,12 @@ def tip_for(c, rain):
     if c == "Cloudy": return "Pleasant day, enjoy."
     return "Beautiful day, enjoy."
 def font(s, b=True):
-    for p in ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if b else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]:
+    paths = []
+    if b:
+        paths = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"]
+    else:
+        paths = ["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "DejaVuSans.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"]
+    for p in paths:
         try: return ImageFont.truetype(p, s)
         except: continue
     try: return ImageFont.truetype("DejaVuSans.ttf", s)
@@ -179,14 +184,22 @@ def post_photo(page_id, token, photo_path, caption):
     try:
         if not page_id or not token:
             print("ERROR: PAGE_ID ya TOKEN khali"); return {}
+        if not os.path.exists(photo_path):
+            print(f"ERROR: Photo file nahi mili {photo_path}"); return {}
+        print(f"TRY POST PHOTO - File={photo_path} Size={os.path.getsize(photo_path)}")
         url = f"https://graph.facebook.com/v19.0/{page_id}/photos"
         with open(photo_path, 'rb') as f:
-            r = requests.post(url, data={"caption": caption, "access_token": token}, files={"source": f}, timeout=60)
-        print("POST PHOTO ->", r.text[:1000])
+            r = requests.post(url, data={"caption": caption, "published": True, "access_token": token}, files={"source": f}, timeout=60)
+        print("POST PHOTO TRY 1 ->", r.text[:1500])
         j = r.json()
-        if "id" in j: print(f"POST HO GAYA - ID={j['id']}")
-        else: print(f"POST FAIL: {j}")
-        return j
+        if "id" in j:
+            print(f"POST HO GAYA - ID={j['id']}")
+            return j
+        print(f"TRY 2 - Feed fallback, Error was: {j}")
+        with open(photo_path, 'rb') as f:
+            r2 = requests.post(f"https://graph.facebook.com/v19.0/{page_id}/feed", data={"message": caption, "access_token": token}, files={"source": f}, timeout=60)
+        print("POST PHOTO TRY 2 ->", r2.text[:1500])
+        return r2.json()
     except Exception as e:
         print(f"Post error: {e}"); traceback.print_exc(); return {}
 def caption(city, country, days, date_str):
@@ -212,10 +225,11 @@ if __name__ == "__main__":
         if not due:
             print("Abhi kisi ka 6 AM nahi - auto wait"); sys.exit(0)
         for city, country, lat, lon, off, uh in due:
-            ds = (now + timedelta(hours=off)).strftime("%d %b %Y")
             print(f"=== POST {city} ===")
             days = get_weather(lat, lon, off)
             if not days: print("Weather nahi mili, skip"); continue
+            try: ds = datetime.strptime(days[0][0], "%Y-%m-%d").strftime("%d %b %Y")
+            except: ds = (now + timedelta(hours=off)).strftime("%d %b %Y")
             cap = caption(city, country, days, ds)
             try: p = make_post(city, country, days, ds)
             except Exception as e:
