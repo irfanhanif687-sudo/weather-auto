@@ -1,8 +1,8 @@
-# V20 POST - FINAL - Ellipse Fix - Full Checked Code
+# V21 POST - FINAL - Layout Fix - 30C Overlap + 7 Days Bahar Fix - Full Checked Code
 import os, requests, io, sys, traceback, time, random
 from datetime import datetime, timezone, timedelta
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
-print("=== V20 POST START - Checked ===")
+print("=== V21 POST START - Layout Fix Checked ===")
 CITIES = [
     ("Karachi", "Pakistan", 24.86, 67.00, 5.0, 1),
     ("Delhi", "India", 28.61, 77.20, 5.5, 0),
@@ -136,42 +136,39 @@ def make_post_frame(city, country, days, date_str):
     dr.rounded_rectangle([0,0,1080,70], radius=0, fill=(255,255,255,255))
     dr.text((30,20), "WORLD WEATHER  •  DAILY UPDATE", fill=(15,25,55), font=font(24, True))
     dr.text((860,22), date_str.upper(), fill=(0,110,255), font=font(20, True))
-    dr.rounded_rectangle([30,90,1050,560], radius=24, fill=(255,255,255,255))
+    # FIXED - Card ko lamba kiya 560 se 980 tak, taake 7 days andar rahe
+    dr.rounded_rectangle([30,90,1050,980], radius=24, fill=(255,255,255,255))
     dr.text((60,110), city.upper(), fill=(15,25,55), font=font(52, True))
     dr.text((60,165), f"{country}  •  {df(t_date)}  •  6 AM Local", fill=(110,120,135), font=font(22, False))
     col = WEATHER_COLOR.get(t_c, (0,130,255))
     dr.ellipse([880,115,910,145], fill=col)
     dr.text((680,150), t_c, fill=(15,25,55), font=font(28, True))
-    dr.text((60,195), f"{t_mx}°", fill=(15,25,55), font=font(140, True))
-    dr.text((280,230), "C", fill=(110,120,135), font=font(50, True))
-    dr.text((280,300), f"Min {t_mn}°  •  Max {t_mx}°", fill=(90,100,115), font=font(24, False))
-    dr.rounded_rectangle([60,380,1000,396], radius=8, fill=(235,240,248,255))
+    # FIXED - Pehle 30 alag aur C alag tha, isliye C 0 ke upar chadh gaya tha. Ab ek hi text hai.
+    dr.text((60,195), f"{t_mx}°C", fill=(15,25,55), font=font(130, True))
+    dr.text((60,330), f"Min {t_mn}°  •  Max {t_mx}°", fill=(90,100,115), font=font(24, False))
+    dr.rounded_rectangle([60,375,1000,391], radius=8, fill=(235,240,248,255))
     fill_w = int(940 * max(0, min(100, t_rain)) / 100)
-    if fill_w > 10: dr.rounded_rectangle([60,380,60+fill_w,396], radius=8, fill=(0,130,255,255))
-    dr.text((60,410), f"Rain Chance  {t_rain}%", fill=(0,100,220), font=font(22, True))
-    dr.text((60,445), f"Tip: {tip_for(t_c, t_rain)}", fill=(90,100,115), font=font(22, False))
-    dr.text((60,490), "NEXT 7 DAYS", fill=(15,25,55), font=font(22, True))
-    for i, (d_date, d_mx, d_mn, d_rain, d_c) in enumerate(days):
-        y = 525 + i*0  # dummy - neeche wala loop use hoga
-        break
-    # 7 days - 2 rows me, taake photo me sab saaf nazar aaye - FIXED ellipse
+    if fill_w > 10: dr.rounded_rectangle([60,375,60+fill_w,391], radius=8, fill=(0,130,255,255))
+    dr.text((60,405), f"Rain Chance  {t_rain}%", fill=(0,100,220), font=font(22, True))
+    dr.text((60,440), f"Tip: {tip_for(t_c, t_rain)}", fill=(90,100,115), font=font(22, False))
+    dr.text((60,485), "NEXT 7 DAYS", fill=(15,25,55), font=font(22, True))
+    # FIXED - 7 days ab 2 rows me, dono card ke andar - koi bahar nahi jayega
     y0 = 520
     for i, (d_date, d_mx, d_mn, d_rain, d_c) in enumerate(days):
-        # Pehle 4 upar, baaki 3 neeche - ek hi line me overlap nahi hoga
         col_idx = i % 4
         row_idx = i // 4
         x = 60 + col_idx * 240
-        y = y0 + row_idx * 150
+        y = y0 + row_idx * 130
         if i == 0:
-            dr.rounded_rectangle([x-10,y-5,x+210,y+130], radius=12, fill=(255,200,0,255))
+            dr.rounded_rectangle([x-10,y-5,x+210,y+115], radius=12, fill=(255,200,0,255))
         dr.text((x,y), f"{dn_short(d_date)} {df(d_date)}", fill=(15,25,55), font=font(20, True))
         c2 = WEATHER_COLOR.get(d_c, (0,130,255))
         dr.ellipse([x, y+30, x+20, y+50], fill=c2)
         dr.text((x+28,y+28), d_c, fill=(60,70,85), font=font(18, False))
-        dr.text((x,y+60), f"{d_mn} - {d_mx}°C", fill=(15,25,55), font=font(20, True))
-        dr.text((x,y+88), f"Rain {d_rain}%", fill=(0,100,220) if d_rain>20 else (110,120,135), font=font(18, True))
-    dr.rounded_rectangle([30,980,1050,1020], radius=16, fill=(15,25,55,255))
-    dr.text((60,990), "Follow For Daily Weather   •   Comment Your City  >>", fill=(255,255,255), font=font(20, True))
+        dr.text((x,y+58), f"{d_mn} - {d_mx}°C", fill=(15,25,55), font=font(20, True))
+        dr.text((x,y+84), f"Rain {d_rain}%", fill=(0,100,220) if d_rain>20 else (110,120,135), font=font(18, True))
+    dr.rounded_rectangle([30,990,1050,1030], radius=16, fill=(15,25,55,255))
+    dr.text((60,1000), "Follow For Daily Weather   •   Comment Your City  >>", fill=(255,255,255), font=font(20, True))
     out = f"post_{city.replace(' ','_')}.jpg"
     bg.convert('RGB').save(out, quality=95)
     print(f"POST FRAME OK -> {out} SIZE={os.path.getsize(out)}")
