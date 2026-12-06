@@ -1,4 +1,5 @@
 name: Daily REEL Only
+
 on:
   workflow_dispatch:
     inputs:
@@ -7,18 +8,19 @@ on:
         required: false
         default: ''
         type: string
+
 jobs:
   reel:
     runs-on: ubuntu-latest
     steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-            - name: Install
+      - name: Install
         run: |
           pip install requests==2.32.3 Pillow==10.4.0 moviepy==1.0.3 gtts==2.5.1 numpy==1.26.4
-            - name: Run Reel
+      - name: Run Reel
         env:
           PAGE_ID: ${{ secrets.PAGE_ID }}
           PAGE_ACCESS_TOKEN: ${{ secrets.PAGE_ACCESS_TOKEN }}
